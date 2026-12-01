@@ -244,7 +244,7 @@ def render(run, key="dk"):
                  for p in run.get("plan", []) if p.get("vessel") and eta_h(p)] if narr and narr.get("status") == "Completed" else []
         src = (narr or {}).get("outputs", {}).get("source", "template")
         st.markdown(_box(len(workers) + 3, "Narrator remarks", "global", narr["status"] if narr else "Idle",
-                         parts, f'<span title="{ui.e(text)}">Full narration in the message log &middot; source: {ui.e(src)}</span>' + _sig(narr),
+                         parts, f'<span title="{ui.e(" ".join(str(text).split()))}">Full narration in the message log &middot; source: {ui.e(src)}</span>' + _sig(narr),
                          live=bool(narr and narr["status"] == "Running"), empty=not parts, cls_extra="short"), unsafe_allow_html=True)
         authorisation(run, len(workers) + 4, key)
 

@@ -74,7 +74,7 @@ with c2.container(border=True):
 ui.section("Decision method", T("SAW ship ranking with AHP-derived weights; code decides, people approve"))
 st.image(str(ART / "decision-flow.png"), use_container_width=True)
 crit = ["arrival_hours", "capacity_ton", "proven_calls", "evidence", "wave_m"]
-names = [T("Arrival time"), T("Capacity"), T("Proven calls"), T("Evidence"), T("Wave height")]
+names = [T("Arrival time"), T("Capacity"), T("Proven calls"), T("Data quality (GPS evidence)"), T("Wave height")]
 st.dataframe(pd.DataFrame([{T("Criterion"): n, T("Type"): T("cost") if k in SHIP_COST else T("benefit"), T("Weight used"): SHIP_WEIGHTS[k]}
                            for k, n in zip(crit, names)]), hide_index=True, use_container_width=True)
 st.markdown(T("**Hard filters (veto) before ranking:** vessel in maintenance; committed or loaded with cargo for another plant; "

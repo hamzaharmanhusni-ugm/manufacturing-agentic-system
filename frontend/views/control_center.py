@@ -84,7 +84,8 @@ for col, en in zip(st.columns(4, gap="small"), eco):
     with col, st.container(key=f"ent-{en['enterprise']}"):
         st.markdown(f'<div class="ent"><div class="ln"><span>{ui.chip(en["enterprise"])}</span>{ui.badge(en["status"])}</div>'
                     f'<div class="nm">{ui.e(en["name"])}</div>'
-                    f'<div class="ln"><span>{en["active_agents"]}/{len(en["agents"])} {T("agents active")}</span>'
+                    f'<div class="ln"><span>{len(en["agents"])} {T("agent") if len(en["agents"]) == 1 else T("agents")}'
+                    f'{"" if en["active_agents"] else " · " + T("runs on demand")}</span>'
                     f'<span class="subtle">{T("synced") if en.get("sync") == "synced" else ui.e(T(en.get("sync") or ""))} {ui.hhmmss(en["last_communication"])}</span></div></div>',
                     unsafe_allow_html=True)
         st.page_link(PAGES[en["enterprise"]], label=T("Open dashboard"), icon=":material/arrow_forward:")

@@ -598,7 +598,7 @@ function drawWorld(w) {
   lastWorld = w; drawPlants(w.plants, w.storm_routes || []); drawVessels(w.vessels); drawOps(w);
   factoryMk.setPopupContent(factoryPopup(w)); alarmToast(w.alarms || []);
   const ap = $("approvals"); ap.style.display = w.pending.length ? "block" : "none";
-  $("decs").innerHTML = w.pending.map((d) => `<div class="dec"><div class="t">${esc(d.action)} <b class="pr">${esc(d.priority)}</b>${d.late ? ` <b class="late">${tr("Late: mitigation required")} (${Math.round(-d.slack_hours)} h)</b>` : ""}<small>${esc(d.expected_impact)}</small></div>
+  $("decs").innerHTML = w.pending.map((d) => `<div class="dec"><div class="t">${esc(d.action)} <b class="pr">${esc(d.priority)}</b>${d.late ? ` · <b class="late">${tr("Late: mitigation required")} (${Math.round(-d.slack_hours)} h)</b>` : ""}<small>${esc(d.expected_impact)}</small></div>
     <button class="ok" data-id="${d.id}" ${CAN_APPROVE ? "" : "disabled title='Your role cannot sign'"}>${tr("Approve")}</button><button class="no" data-id="${d.id}" ${CAN_APPROVE ? "" : "disabled"}>${tr("Reject")}</button></div>`).join("");
   $("log").innerHTML = w.log.slice(0, 5).map((e) => `<div class="${e.kind}"><span>${esc(e.clock)}</span><b>${esc(e.text)}</b></div>`).join("") || '<div><span></span>The story log fills as the clock runs.</div>';
 }

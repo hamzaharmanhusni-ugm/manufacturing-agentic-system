@@ -38,10 +38,10 @@ st.markdown("""
 <tr><th>What you see</th><th>What it means</th><th>Agentic concept</th></tr>
 <tr><td>The clock runs and silo gauges on the map go down</td><td>Plants sell cement every hour at their own daily demand.</td><td>The environment an agent perceives</td></tr>
 <tr><td>The orange beacon flashes, a log line says "IIoT silo sensor"</td><td>A rule fired (silo below 25 percent) and became an event.</td><td>Event-driven architecture, reactive trigger</td></tr>
-<tr><td>The Orchestrator sends envelopes to four robots at once</td><td>Task plan and parallel dispatch; agents never call each other.</td><td>Orchestrator-worker, fan-out and fan-in</td></tr>
+<tr><td>The Orchestrator sends envelopes to the worker robots at once</td><td>Task plan and parallel dispatch; agents never call each other.</td><td>Orchestrator-worker, fan-out and fan-in</td></tr>
 <tr><td>A robot walks with a cyan ring; its screen shows silo levels, a forecast or a ranking</td><td>The agent is working with its own tools inside its own enterprise API.</td><td>Perceive, reason, act; tool use</td></tr>
 <tr><td>Envelopes cross between platforms</td><td>Real messages crossing company boundaries with an API key.</td><td>Agent-to-agent (A2A) communication, governance</td></tr>
-<tr><td>The Dispatch Planner's screen shows "Ship N → PP C"</td><td>The plan comes from deterministic code (SAW, greedy assignment).</td><td>Code decides</td></tr>
+<tr><td>The Dispatch Planner's screen shows the chosen ship for each plant</td><td>The plan comes from deterministic code (SAW, greedy assignment).</td><td>Code decides</td></tr>
 <tr><td>The clock stops and the Approval box appears above the views</td><td>Nothing moves in the real world until a person signs.</td><td>Human in the loop: people act</td></tr>
 <tr><td>After approval the vessel sails on the map and the silo refills</td><td>The decision changes the environment; the next sensor reading reflects it.</td><td>Closed loop: act, then perceive again</td></tr>
 <tr><td>A storm turns a route red and slows a laden vessel; agents replan</td><td>New information arrives mid-plan and the ecosystem adapts.</td><td>Adaptive replanning</td></tr>

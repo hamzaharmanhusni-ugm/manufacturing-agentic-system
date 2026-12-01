@@ -254,6 +254,7 @@ ID = {
     "single source": "pemasok tunggal",
     "Single source: only one supplier delivers this material, so any disruption at that supplier stops supply. The supplier itself can still be running normally.":
         "Pemasok tunggal: hanya satu pemasok yang mengirim bahan ini, sehingga gangguan pada pemasok tersebut menghentikan pasokan. Pemasok itu sendiri dapat tetap beroperasi normal.",
+    "agent": "agent", "agents": "agent", "runs on demand": "berjalan sesuai kebutuhan", "Data quality (GPS evidence)": "Kualitas data (bukti GPS)",
 }
 
 

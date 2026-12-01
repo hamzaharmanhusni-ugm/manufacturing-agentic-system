@@ -36,9 +36,10 @@ Status per 1 Desember 2026. Tanda `[x]` berarti selesai dan sudah diuji, `[ ]` b
 ## Fase 2b. Redesign konsol operasi modern (keputusan owner 1 Desember 2026)
 - [x] Gaya baru diterapkan global: panel putih membulat, sidebar biru laut, aksi teal, pil status
 - [x] Audit panel persona (pemilik, manajer silo, lima CEO, dosen)
-- [ ] Audit reviewer desain (AI slop, kemudahan dibaca)
-- [ ] Satu putaran perbaikan dari kedua audit
-- [ ] Gambar arsitektur baru dari ChatGPT di halaman Arsitektur (10 agent termasuk Voyage Weather, dua jalur informasi, Claude Haiku, Open-Meteo); bagian lain yang butuh gambar juga dibuat dengan ChatGPT
+- [x] Audit reviewer desain (AI slop, kemudahan dibaca)
+- [x] Satu putaran perbaikan dari kedua audit
+- [x] Gambar arsitektur baru dari ChatGPT di halaman Arsitektur (10 agent termasuk Voyage Weather, dua jalur informasi, Claude Haiku, Open-Meteo); bagian lain yang butuh gambar juga dibuat dengan ChatGPT
+- [x] Putaran konfirmasi panel persona; temuan sisa diperbaiki (narasi bocor, sesi chat uji, teks panduan Live Ops)
 - [ ] Tangkapan layar ulang semua halaman, lalu PPT v3 dibangun ulang
 
 ## Fase 3. Verifikasi alur
