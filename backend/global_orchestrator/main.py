@@ -25,7 +25,10 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 from shared import decision_engine as de  # noqa: E402
-from shared.config import ENTERPRISES, ORCH_KEY, SERVICES, STORES, url  # noqa: E402
+from shared.config import (CLAUDE_MODEL, ENTERPRISES, LOAD_PORT, MARGIN_RP_PER_TON, ORCH_KEY, PLANT_BY_ID, PLANTS, SERVICES,  # noqa: E402
+                           STORES, VOYAGE_COST_RP_PER_DAY, url)
+from shared.geo import sea_distance_nm  # noqa: E402
+from shared.notifier import send_telegram, telegram_enabled  # noqa: E402
 from shared.rbac import ROLES, can  # noqa: E402
 
 DEMO_DELAY = float(os.getenv("DEMO_DELAY", "0.6"))  # pacing so the UI can show progress
@@ -47,18 +50,20 @@ AGENTS = {a["name"]: {**a, "status": "Idle", "last_run": None, "last_duration_ms
     {"name": "Stock Monitoring Agent", "host": "manufacturer", "origin": "proposal", "role": "Silo levels, usable stock, days of cover, ARIMA stock-out time", "path": "/agents/stock-monitoring/run"},
     {"name": "ML Forecasting Agent", "host": "manufacturer", "origin": "proposal", "role": "14-day P10/P50/P90 demand forecast (LightGBM champion, TFT challenger)", "path": "/agents/ml-forecasting/run"},
     {"name": "Demand & Priority Agent", "host": "manufacturer", "origin": "proposal", "role": "Plant priority score (Eq. 14) from sales, S&OP, forecast, price, margin", "path": "/agents/demand-priority/run"},
+    {"name": "Voyage Weather Agent", "host": "shipping", "origin": "prototype extension", "role": "Marine forecast on every route (Open-Meteo), departure windows, transit time and weather delay", "path": "/agents/voyage-weather/run"},
     {"name": "Fleet Tracking Agent", "host": "shipping", "origin": "proposal", "role": "GPS, vessel status, RF ETA, Weibull failure risk", "path": "/agents/fleet-tracking/run"},
     {"name": "Dispatch Planner Agent", "host": "orchestrator", "origin": "proposal", "role": "SAW ship ranking (Eq. 15-16) and greedy assignment (Eq. 17-18)"},
     {"name": "Narrator Agent", "host": "orchestrator", "origin": "proposal", "role": "Explains verified results (template, optional LLM); never creates numbers"},
     {"name": "Distribution Agent (extension)", "host": "distribution", "origin": "prototype extension", "role": "Regional stock, orders at risk", "path": "/agents/distribution/run"},
     {"name": "Procurement Agent (extension)", "host": "supplier", "origin": "prototype extension", "role": "Raw material supply risk, alternatives, production impact", "path": "/agents/procurement/run"},
 ]}
-WORKERS = ["Stock Monitoring Agent", "ML Forecasting Agent", "Fleet Tracking Agent", "Demand & Priority Agent"]
+WORKERS = ["Stock Monitoring Agent", "ML Forecasting Agent", "Fleet Tracking Agent", "Voyage Weather Agent", "Demand & Priority Agent"]
 EXT = {"distribution": "Distribution Agent (extension)", "supplier": "Procurement Agent (extension)"}
 
 MESSAGES, OUTBOUND = deque(maxlen=400), deque(maxlen=500)
 RUNS, DECISIONS = {}, {}
 AUDIT, NOTIFICATIONS, KPI_HISTORY = [], deque(maxlen=200), []
+ALARMS = deque(maxlen=50)  # event-driven alarm cards (push channel)
 SYNC = {e: {"last_ok": None, "last_error": None} for e in ENTERPRISES}
 COUNTERS = {"replanning_events": 0, "agent_calls": 0, "agent_ok": 0}
 LOCK = threading.Lock()
@@ -178,20 +183,87 @@ def local_step(run, name, fn):
 def plan_dispatch(results, load_port):
     pri = results["Demand & Priority Agent"]
     fleet = results["Fleet Tracking Agent"]
-    plan, excluded = de.assign(pri["ranking"], fleet["options"], pri["needs"])
+    opts = {pid: [dict(o, committed=True, committed_to="rejected by a person for this plant") if (o["vessel"], pid) in REJECTED else o for o in os_]
+            for pid, os_ in fleet["options"].items()}
+    plan, excluded = de.assign(pri["ranking"], opts, pri["needs"])
     avail = {s["cement_type"]: s["available_ton"] for s in load_port["stock"]}
+    series = {(r["plant_id"], r["cement_type"]): r for r in results["Stock Monitoring Agent"]["series"]}
     for p in plan:  # load port stock caps the quantity (supplier disruption reduces it)
         if p.get("vessel"):
             q = min(p["quantity_ton"], max(0, avail.get(p["cement_type"], 0)))
             if q < p["quantity_ton"]:
-                p["warnings"].append(f"quantity limited by load port stock ({int(q)} t available)")
+                p["warnings"].append(f"quantity limited by factory silo stock at the load port ({int(q)} t available)")
             p["quantity_ton"] = int(q)
             avail[p["cement_type"]] = avail.get(p["cement_type"], 0) - q
+            add_departure(p, results)
+            p["eta_h"] = (p.get("departure") or {}).get("eta_h", p["arrival_hours"])
+            p["slack_hours"] = round(p["priority"]["stockout_days"] * 24 - p["eta_h"] - (p.get("arrival_range_hours") or 0), 1)
+            add_gap_and_economics(p, series)
     return plan, excluded
+
+
+def add_departure(p, results):
+    """When to cast off: the Voyage Weather Agent's windows for this route, from the moment the vessel is ready."""
+    from shared.marine import best_departure
+    vw = (results.get("Voyage Weather Agent") or {}).get("plants", {}).get(p["plant_id"])
+    if not vw:
+        return
+    ready = next((r.get("available_in_h", 0) for r in p.get("ranking", []) if r["vessel"] == p["vessel"]), 0) or 0
+    best = best_departure(vw, ready)
+    if not best:
+        p["warnings"].append("no safe departure window in the next 72 h (forecast)")
+        return
+    first = next((w for w in vw if w["depart_in_h"] >= ready and w["arrive_in_h"] is not None), best)
+    base = min(w["transit_h"] for w in vw)  # calm-sea transit on this route
+    wait = best["depart_in_h"] - first["depart_in_h"]
+    extra = round(best["transit_h"] - base, 1)
+    eta = round(p["arrival_hours"] + wait + extra, 1)  # one arrival figure: Random Forest ETA + waiting for weather + wave delay
+    p["departure"] = {"depart_in_h": best["depart_in_h"], "max_wave_m": best["max_wave_m"], "risk": best["risk"], "ready_in_h": round(ready, 1),
+                      "wait_for_weather_h": wait, "wave_delay_h": extra, "eta_h": eta, "waited_for_weather": wait > 0,
+                      "advice": (f"depart in {best['depart_in_h']} h" + (f" (waits {wait} h for calmer sea)" if wait else " as soon as loaded")
+                                 + f", max wave {best['max_wave_m']} m on the way" + (f", +{extra} h wave delay" if extra else "")
+                                 + f", arrival in about {eta} h")}
+
+
+def add_gap_and_economics(p, series):
+    """Shortage before the vessel arrives, what to do about it, and the illustrative money at stake."""
+    pr, ct = p["priority"], p["cement_type"]
+    row = series.get((p["plant_id"], ct), {})
+    daily = row.get("daily_demand_p50") or pr.get("forecast_demand", 0) / 14
+    gap_h = max(0.0, p.get("eta_h", p["arrival_hours"]) - pr["stockout_days"] * 24)
+    p["gap"] = None
+    if gap_h > 0:
+        here = PLANT_BY_ID[p["plant_id"]]
+        donors = sorted((r for (pid, c), r in series.items() if c == ct and pid != p["plant_id"] and r["days_of_cover"] > 7),
+                        key=lambda r: sea_distance_nm((here["lat"], here["lon"]), (PLANT_BY_ID[r["plant_id"]]["lat"], PLANT_BY_ID[r["plant_id"]]["lon"])))
+        short = round(daily * gap_h / 24)
+        opts = []
+        if donors:
+            d = donors[0]
+            opts.append(f"transfer up to {short:,} t {ct} from {d['plant_id']} (nearest plant with {d['days_of_cover']:.0f} days of cover)")
+        opts.append(f"ration distributors served by {p['plant_id']} to about {max(0, round(100 * (1 - gap_h / 24 / max(pr['stockout_days'] + gap_h / 24, 0.1))))} % until arrival")
+        opts.append("ask Shipping to expedite loading at the factory load port (the 12 h loading slot is the largest controllable delay)")
+        p["gap"] = {"hours": round(gap_h, 1), "shortage_ton": short, "options": opts}
+    voyage_days = p["arrival_hours"] / 24 * 1.8  # outbound plus return in ballast (assumption)
+    lost_without = daily * max(0.0, 14 - pr["stockout_days"])
+    p["economics"] = {"voyage_cost_rp": round(voyage_days * VOYAGE_COST_RP_PER_DAY, -6),
+                      "margin_protected_rp": round(min(p["quantity_ton"], lost_without) * MARGIN_RP_PER_TON, -6),
+                      "basis": "illustrative: Rp 150 million per vessel-day, Rp 250,000 margin per ton"}
+    e = p["economics"]
+    if e["voyage_cost_rp"] > e["margin_protected_rp"] and p.get("slack_hours", 0) > 48:
+        p["warnings"].append("cost above the margin it protects and slack above 48 h: consider deferring and combining loads")
 
 
 def fmt_h(h):
     return f"{h / 24:.1f} days" if h is not None else "n/a"
+
+
+def claude():
+    key = os.getenv("CLAUDE_API_KEY") or os.getenv("ANTHROPIC_API_KEY")
+    if not key:
+        return None
+    import anthropic
+    return anthropic.Anthropic(api_key=key, max_retries=1, timeout=60)
 
 
 def narrate(plan, context):
@@ -208,6 +280,10 @@ def narrate(plan, context):
         late = p["arrival_hours"] / 24 > pr["stockout_days"]
         timing = (f"after the projected stock-out in {pr['stockout_days']} days, so a short supply gap remains; "
                   f"this is the fastest eligible vessel" if late else f"before the projected stock-out in {pr['stockout_days']} days")
+        if p.get("gap"):
+            lines.append(f"{p['plant_id']} faces a {p['gap']['hours']} h gap (about {p['gap']['shortage_ton']} t short): {p['gap']['options'][0]}.")
+        if p.get("departure"):
+            lines.append(f"Weather for {p['vessel']}: {p['departure']['advice']}.")
         lines.append(f"Send {p['vessel']} to {p['plant_id']} with {p['quantity_ton']} t {p['cement_type']}: arrival in "
                      f"{fmt_h(p['arrival_hours'])}{rng}, {timing}. "
                      f"Priority score {pr['priority_score']} (rank {pr['rank']}), ship SAW score {p['saw_score']}. Alternatives: {alt}."
@@ -216,19 +292,18 @@ def narrate(plan, context):
     if context:
         text = context + " " + text
     source = "template"
-    key = os.getenv("ANTHROPIC_API_KEY")
-    if key and plan:
+    client = claude()
+    if client and plan:
         try:
-            r = httpx.post("https://api.anthropic.com/v1/messages", timeout=20, headers={
-                "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-                json={"model": os.getenv("NARRATOR_MODEL", "claude-haiku-5-5"), "max_tokens": 400,
-                      "system": "You explain a cement dispatch plan to managers. Use ONLY the facts given. "
-                                "Do not compute, round or invent any number. Max 120 words.",
-                      "messages": [{"role": "user", "content": text}]})
-            llm = r.json()["content"][0]["text"]
+            r = client.messages.create(
+                model=CLAUDE_MODEL, max_tokens=2048, output_config={"effort": "low"},
+                system="You explain a cement dispatch plan to managers. Use ONLY the facts given. "
+                       "Do not compute, round or invent any number. Max 120 words.",
+                messages=[{"role": "user", "content": text}])
+            llm = next((b.text for b in r.content if b.type == "text"), "")
             facts = set(re.findall(r"\d+(?:\.\d+)?", text))
-            if set(re.findall(r"\d+(?:\.\d+)?", llm)) <= facts:  # number guard
-                text, source = llm, "LLM (number-guarded)"
+            if llm and set(re.findall(r"\d+(?:\.\d+)?", llm)) <= facts:  # number guard
+                text, source = llm, f"LLM {CLAUDE_MODEL} (number-guarded)"
             else:
                 source = "template (LLM output rejected: introduced numbers)"
         except Exception:  # noqa: BLE001  fail-safe delivery: plan goes out without LLM
@@ -265,7 +340,8 @@ def pipeline(run, event_text, context=""):
     run["steps"].append({"agent": "Event Detected", "enterprise": "global", "status": "Completed", "started": now(),
                          "ended": now(), "duration_ms": 0, "inputs": {}, "outputs": {"event": event_text}, "log": [event_text]})
     message("Event Bus", "Orchestrator Agent", event_text, "event", frm_ent="event-bus", run_id=rid)
-    agents = WORKERS + [EXT[e] for e in run["ext"]]
+    # Procurement joins every cycle: raw-material risk caps the factory silos that every voyage loads from
+    agents = WORKERS + [EXT[e] for e in dict.fromkeys(list(run["ext"]) + ["supplier"])]
     local_step(run, "Orchestrator Agent", lambda: (
         {"event": event_text}, {"task_plan": agents, "mode": "parallel fan-out / fan-in"},
         [f"Task plan: {len(agents)} agents in parallel", "Agents do not call each other; only the orchestrator sequences work"]))
@@ -325,6 +401,81 @@ def pipeline(run, event_text, context=""):
     return results
 
 
+def ship_candidates(plant_id, fleet_out, cement_type=None, n=3):
+    """Available vessels for one plant with the distance they must sail: current position -> factory load port -> plant."""
+    pos = {v["vessel"]: v for v in fleet_out["fleet"]}
+    lp = (LOAD_PORT["lat"], LOAD_PORT["lon"])
+    plant = PLANT_BY_ID[plant_id]
+    leg2 = sea_distance_nm(lp, (plant["lat"], plant["lon"]))
+    rows = []
+    for o in fleet_out["options"].get(plant_id, []):
+        if o.get("arrival_hours") is None or (cement_type and cement_type not in o.get("cement_types", [cement_type])):
+            continue
+        v = pos.get(o["vessel"], {})
+        leg1 = sea_distance_nm((v["lat"], v["lon"]), lp) if v else 0.0
+        rows.append({"vessel": o["vessel"], "status": v.get("status") or v.get("mode"), "cargo_ton": v.get("cargo_ton"), "to_factory_nm": round(leg1),
+                     "factory_to_plant_nm": round(leg2), "total_nm": round(leg1 + leg2), "arrival_hours": o["arrival_hours"],
+                     "capacity_ton": o["capacity_ton"], "failure_risk": o["failure_risk"], "wave_m": o["wave_m"]})
+    rows.sort(key=lambda r: r["arrival_hours"])
+    return rows[:n]
+
+
+def raise_alarm(run, results):
+    """Push channel: an event (sensor, weather, delay) becomes one alarm card with the agents' answer attached,
+    so nobody has to type a question. Shown as a pop-up in the dashboard and sent to Telegram when configured."""
+    trig = run.get("trigger")
+    events = (results.get("Stock Monitoring Agent") or {}).get("low_stock_events") or []
+    if not trig and events:
+        e = events[0]
+        trig = {"plant_id": e["plant_id"], "cement_type": e["cement_type"], "level_pct": e["level_pct"], "days_left": e["stockout_days"]}
+    first = next((p for p in run["plan"] if p.get("vessel")), None)
+    if not trig and not (run["scenario"] == "live" and first):
+        return None
+    pid = trig["plant_id"] if trig else first["plant_id"]
+    ctype = trig["cement_type"] if trig else first["cement_type"]
+    rec = next((p for p in run["plan"] if p["plant_id"] == pid and p.get("vessel")), None)
+    did = next((d for d in run.get("decisions", []) if DECISIONS[d]["plant_id"] == pid), None)
+    kind = "low_stock" if trig else "disruption"
+    basis = "days left at today's use" if run.get("trigger") else "days to projected stock-out (forecast demand)"
+    title = (f"Low stock {pid} {ctype}: silo at {trig['level_pct']:.0%}, {trig['days_left']} {basis}" if trig
+             else (run.get("live") or {}).get("event", run["title"]))
+    alarm = {"id": "A-" + uuid.uuid4().hex[:6].upper(), "ts": now(), "clock": clock_label() if WORLD else None, "kind": kind,
+             "severity": "critical" if kind == "low_stock" else "warning", "title": title, "plant_id": pid, "cement_type": ctype,
+             "run_id": run["id"], "decision_id": did, "acknowledged": False,
+             "recommendation": ({"vessel": rec["vessel"], "quantity_ton": rec["quantity_ton"], "arrival_hours": rec.get("eta_h", rec["arrival_hours"]),
+                                 "slack_hours": rec.get("slack_hours"), "late": (rec.get("slack_hours") or 0) < 0,
+                                 "stockout_days": rec["priority"]["stockout_days"]} if rec else None),
+             "candidates": ship_candidates(pid, results["Fleet Tracking Agent"], ctype),
+             "gap": rec.get("gap") if rec else None, "economics": rec.get("economics") if rec else None,
+             "departure": rec.get("departure") if rec else None,
+             "agents": ["Stock Monitoring Agent", "ML Forecasting Agent", "Demand & Priority Agent", "Fleet Tracking Agent", "Dispatch Planner Agent"]}
+    lines = [f"ALARM {alarm['clock'] or ''} {title}".strip()]
+    if rec:
+        lines.append(f"Rekomendasi agent: {rec['vessel']} ke {pid}, {rec['quantity_ton']:,} t {ctype}, tiba sekitar {rec.get('eta_h', rec['arrival_hours'])} jam lagi.")
+        if (rec.get("slack_hours") or 0) < 0:
+            lines.append(f"TERLAMBAT {-rec['slack_hours']:.0f} jam dari perkiraan stok habis: mitigasi wajib sebelum disetujui.")
+    for c in alarm["candidates"]:
+        lines.append(f"- {c['vessel']}: {c['total_nm']} nm ({c['to_factory_nm']} ke pabrik + {c['factory_to_plant_nm']} ke {pid}), "
+                     f"tiba {c['arrival_hours'] / 24:.1f} hari, risiko rusak {c['failure_risk']:.0%}")
+    if rec and rec.get("departure"):
+        d = rec["departure"]
+        lines.append(f"Cuaca: berangkat {d['depart_in_h']} jam lagi" + (f" (menunggu laut tenang {d['wait_for_weather_h']} jam)" if d["waited_for_weather"] else "")
+                     + f", ombak maks {d['max_wave_m']} m" + (f", tambahan {d['wave_delay_h']} jam karena ombak" if d["wave_delay_h"] else "")
+                     + f"; perkiraan tiba sekitar {d['eta_h']} jam lagi (ETA model Random Forest + cuaca).")
+    if rec and rec.get("gap"):
+        g = rec["gap"]
+        lines.append(f"Celah {g['hours']:.0f} jam (kurang sekitar {g['shortage_ton']:,} t). Opsi: " + "; ".join(g["options"][:2]) + ".")
+    lines.append("Menunggu persetujuan di kotak persetujuan." if did else "Tidak ada kapal yang memenuhi syarat; eskalasi ke Shipping.")
+    alarm["text"] = "\n".join(lines)
+    alarm["channel"] = send_telegram(alarm["text"])
+    ALARMS.appendleft(alarm)
+    for who in ("Global Administrator", "Operations Planner"):  # head office first, then the plant's planner
+        notify(who, title + (f" | Recommended {rec['vessel']}" if rec else ""), alarm["severity"], alarm["channel"])
+    alarm["sent_to"] = "Head office (Global Administrator) + Operations Planner"
+    message("Orchestrator Agent", "Human (push alarm)", alarm["text"][:300], "notification", to_ent="management", run_id=run["id"])
+    return alarm
+
+
 def create_decisions(run):
     for old in DECISIONS.values():  # a newer plan replaces every pending recommendation
         if old["status"] == "Requires human approval":
@@ -349,9 +500,10 @@ def create_decisions(run):
             "expected_impact": f"Arrives in {fmt_h(p['arrival_hours'])} vs stock-out in {pr['stockout_days']} days; adds {p['quantity_ton']} t "
                                f"(~{p['quantity_ton'] / max(pr['forecast_demand'], 1):.1f} days of demand)",
             "warnings": p["warnings"], "alternatives": p["alternatives"], "ranking": p["ranking"]}
+        DECISIONS[did].update(eta_h=p.get("eta_h"), slack_hours=p.get("slack_hours"), basis=p.get("basis"), sensitivity=p.get("sensitivity"),
+                              departure=p.get("departure"), gap=p.get("gap"), economics=p.get("economics"),
+                              late=(p.get("slack_hours") or 0) < 0)
         ids.append(did)
-        if len(ids) == 3:
-            break
     if ids:
         AGENTS["Dispatch Planner Agent"]["status"] = "Requires human approval"
         notify("Manufacturer Manager", f"{len(ids)} dispatch recommendation(s) await approval", "info")
@@ -366,6 +518,7 @@ def create_decisions(run):
 def execute_scenario(run):
     sc = SCENARIOS.get(run["scenario"]) or run["live"]
     t0 = time.perf_counter()
+    results = None
     try:
         run["kpi_before"] = compute_kpis()
         run["dashboards_before"] = dashboards_probe()
@@ -389,7 +542,7 @@ def execute_scenario(run):
                 run["steps"].append({"agent": "Event Detected", "enterprise": "shipping", "status": "Completed", "started": now(), "ended": now(),
                                      "duration_ms": 0, "inputs": {}, "outputs": {"event": f"{first['vessel']} delayed {delay} h"},
                                      "log": ["Adaptive replanning triggered"]})
-                pipeline(run, f"{first['vessel']} delayed {delay} h: replan", context=f"Replan after {first['vessel']} delay of {delay} h.")
+                results = pipeline(run, f"{first['vessel']} delayed {delay} h: replan", context=f"Replan after {first['vessel']} delay of {delay} h.")
                 new = next((p for p in run["plan"] if p["plant_id"] == first["plant_id"]), None)
                 run["negotiation"] = [{"ts": now(), "who": f"Manufacturer ({w})" if e == "manufacturer" else f"Shipping ({w})", "text": t}
                                       for w, e, t in negotiation]
@@ -405,8 +558,10 @@ def execute_scenario(run):
                 run["negotiation"].append({"ts": now(), "who": "Management", "text": "Approve alternative dispatch? (Decision Center)"})
                 run["comparison"] = compare(run["previous_plan"], run["plan"])
         else:
-            pipeline(run, sc["event"])
+            results = pipeline(run, sc["event"])
         create_decisions(run)
+        if results:
+            raise_alarm(run, results)
         run["status"] = "Completed"
     except Exception as e:  # noqa: BLE001
         run["status"] = "Failed"
@@ -478,7 +633,7 @@ def compute_kpis(force=False):
             "vessels_operating": sum(1 for v in vessels if v["mode"] != "maintenance"),
             "vessels_delayed": delayed, "low_stock_series": sum(1 for s in series if s["low_stock"]),
             "distribution_fill_rate": round(sum(r["fill_rate"] or 0 for r in regions) / len(regions), 3),
-            "regions_below_safety": sum(1 for r in regions if r["below_safety"]),
+            "regions_below_safety": sum(1 for r in regions if r.get("at_risk", r["below_safety"])),
             "min_material_coverage": min(m["supply_coverage"] for m in mats),
             "sailing_not_advised": 0,
         })
@@ -629,6 +784,8 @@ def decide(did: str, verdict: str, actor: Actor, x_user_role: str = Header(defau
         raise HTTPException(403, f"role '{actor.role}' is not authorised to approve dispatch decisions")
     if d["status"] != "Requires human approval":
         raise HTTPException(409, f"decision already {d['status']}")
+    if verdict == "reject" and len(actor.note.strip()) < 3:
+        raise HTTPException(400, "a reason is required to reject a recommendation")
     if verdict == "approve":
         call("shipping", "POST", "/assignments", {"vessel": d["vessel"], "plant_id": d["plant_id"], "cement_type": d["cement_type"],
                                                    "quantity_ton": d["quantity_ton"], "decision_id": did})
@@ -647,7 +804,14 @@ def decide(did: str, verdict: str, actor: Actor, x_user_role: str = Header(defau
         AGENTS["Dispatch Planner Agent"]["status"] = "Completed"
     audit(actor.role, verdict, f"{did}: {d['action']}")
     _kpi_cache["v"] = None
+    if verdict == "reject":  # feedback: the planner drops this pairing and plans again
+        REJECTED.add((d["vessel"], d["plant_id"]))
+        if d["scenario"] == "live" and not any(x["status"] == "Requires human approval" for x in DECISIONS.values()):
+            start_live_run(f"replan after {actor.role} rejected {d['vessel']} for {d['plant_id']}: {actor.note}")
     return d
+
+
+REJECTED = set()  # (vessel, plant) pairs a person rejected; cleared when the live world resets
 
 
 @app.get("/kpis")
@@ -691,14 +855,20 @@ def governance():
 
 @app.post("/reset")
 def reset(actor: Actor = Actor()):
-    if any(r["status"] == "Running" for r in RUNS.values()):
-        raise HTTPException(409, "a run is in progress")
+    WORLD["running"] = False  # stop new event-driven runs, then let the current one finish
+    for _ in range(60):
+        if not any(r["status"] == "Running" for r in RUNS.values()):
+            break
+        time.sleep(1)
+    else:
+        raise HTTPException(409, "a run is still in progress after 60 s")
     for e in ENTERPRISES:
         call(e, "POST", "/reset", timeout=120)
     RUNS.clear()
     DECISIONS.clear()
     MESSAGES.clear()
     NOTIFICATIONS.clear()
+    ALARMS.clear()
     COUNTERS.update(replanning_events=0)
     for a in AGENTS.values():
         a["status"] = "Idle"
@@ -711,28 +881,174 @@ def reset(actor: Actor = Actor()):
 class Question(BaseModel):
     question: str
     role: str = "Global Administrator"
+    history: list[dict] = []  # earlier turns of this chat session: [{"role": "user"|"assistant", "content": str}]
+
+
+@app.get("/alarms")
+def alarms():
+    return {"alarms": list(ALARMS), "telegram": telegram_enabled()}
+
+
+@app.post("/alarms/clear")
+def clear_alarms():
+    ALARMS.clear()
+    return {"ok": True}
+
+
+@app.post("/alarms/{aid}/ack")
+def ack_alarm(aid: str):
+    for a in ALARMS:
+        if a["id"] == aid:
+            a["acknowledged"] = True
+    return {"ok": True}
+
+
+ASK_SYSTEM = """You are "Ask the agents", the pull channel of a multi-enterprise agentic decision support system for bulk cement
+distribution by sea. The factory's main silos sit at the load port; vessels carry bulk cement from there to nine packing plants
+(PP A to PP I), where it is stored in silos and bagged for sale. All data is synthetic.
+
+Answer the user's question by calling the tools: each tool asks one of the system's agents inside its own enterprise API.
+Rules:
+- Every number in your answer must come from a tool result. Never estimate or invent numbers.
+- Say which agent the data came from (for example "Fleet Tracking Agent").
+- Dispatch decisions are recommendations; only an authorised person can approve them in the approval box.
+- The dispatch plan is the single reference. Before recommending a vessel for a plant, call dispatch_plan_and_alarms; if the plan
+  covers that plant, give the plan's vessel and its eta_h (arrival including loading and weather). If you mention another vessel,
+  say clearly that it differs from the plan and why. Name the plan run id.
+- A vessel with cargo_ton above zero is already loaded for its destination; do not offer it to another plant.
+- Earlier assistant turns in this conversation were produced with tool calls; do not apologise for them. Call tools again for fresh numbers.
+- Reply in the user's language (Indonesian if the question is in Indonesian), short and clear for a plant manager: lead with the answer."""
+
+
+def ask_tools(trace, role):
+    from anthropic import beta_tool
+
+    def ask_agent(agent, ent, path, what):
+        trace.append({"agent": agent, "enterprise": ent, "request": what})
+        message("Ask the agents (" + role + ")", agent, what, "request", frm_ent="human", to_ent=ent)
+        return call(ent, "POST", path)["outputs"]
+
+    @beta_tool
+    def silo_status(plant_id: str = "") -> str:
+        """Silo stock per packing plant and cement type: level %, usable tons, daily demand, days of cover and projected
+        stock-out days, plus the factory (load port) stock. Data from the Stock Monitoring Agent (Manufacturer).
+
+        Args:
+            plant_id: Optional plant code such as "PP C". Leave empty for all plants.
+        """
+        out = ask_agent("Stock Monitoring Agent", "manufacturer", "/agents/stock-monitoring/run", f"silo status {plant_id or 'all'}")
+        rows = [{k: r[k] for k in ("plant_id", "cement_type", "level_pct", "usable_ton", "daily_demand_p50", "days_of_cover", "stockout_days", "incoming_ton", "low_stock")}
+                for r in out["series"] if not plant_id or r["plant_id"] == plant_id]
+        return json.dumps({"plants": rows, "factory_silos": call("manufacturer", "GET", "/load-port")["stock"]})
+
+    @beta_tool
+    def demand_forecast(plant_id: str = "") -> str:
+        """14-day demand forecast (P10, P50, P90 tons) per plant and cement type, and model accuracy. From the ML Forecasting Agent.
+
+        Args:
+            plant_id: Optional plant code such as "PP C". Leave empty for all plants.
+        """
+        out = ask_agent("ML Forecasting Agent", "manufacturer", "/agents/ml-forecasting/run", f"14-day forecast {plant_id or 'all'}")
+        return json.dumps({"forecast": [r for r in out["summary_14d"] if not plant_id or r["plant_id"] == plant_id], "metrics": out["metrics"]})
+
+    @beta_tool
+    def plant_priority() -> str:
+        """Ranking of packing plants by urgency (priority score from stock-out days, endurance, price, demand, margin).
+        From the Demand & Priority Agent."""
+        out = ask_agent("Demand & Priority Agent", "manufacturer", "/agents/demand-priority/run", "plant priority ranking")
+        return json.dumps([{k: r[k] for k in ("plant_id", "rank", "priority_score", "stockout_days", "forecast_demand")} for r in out["ranking"]])
+
+    @beta_tool
+    def fleet_positions() -> str:
+        """Position, status (sailing, anchored, berthed, maintenance), destination, cargo and 14-day failure risk
+        (Weibull predictive maintenance) of all 19 vessels. From the Fleet Tracking Agent (Shipping)."""
+        out = ask_agent("Fleet Tracking Agent", "shipping", "/agents/fleet-tracking/run", "fleet positions and maintenance risk")
+        keep = ("vessel", "lat", "lon", "status", "mode", "destination", "cargo_ton", "cargo_type", "speed_kn", "failure_risk_14d", "available_in_h")
+        return json.dumps({"vessels": [{k: v.get(k) for k in keep} for v in out["fleet"]], "high_failure_risk": out["high_failure_risk"],
+                           "sailing_not_advised": out["sailing_not_advised"]})
+
+    @beta_tool
+    def ships_for_plant(plant_id: str, cement_type: str = "") -> str:
+        """Available vessels that could serve one plant, nearest arrival first, with sailing distance (vessel -> factory load
+        port -> plant, nautical miles), ETA in hours from the Random Forest model, capacity and failure risk. From the Fleet Tracking Agent.
+
+        Args:
+            plant_id: Plant code such as "PP C".
+            cement_type: Optional "PCC" or "OPC".
+        """
+        out = ask_agent("Fleet Tracking Agent", "shipping", "/agents/fleet-tracking/run", f"vessels available for {plant_id}")
+        return json.dumps(ship_candidates(plant_id, out, cement_type or None, n=5))
+
+    @beta_tool
+    def route_weather(plant_id: str = "") -> str:
+        """Marine weather forecast along each sea route factory -> packing plant during the expected voyage window:
+        highest wave height (m), transit hours, delay risk and extra hours (delay tolerance), with the data source
+        (live Open-Meteo Marine forecast or synthetic fallback). From the Fleet Tracking Agent.
+
+        Args:
+            plant_id: Optional plant code such as "PP F". Leave empty for every route.
+        """
+        out = ask_agent("Fleet Tracking Agent", "shipping", "/agents/fleet-tracking/run", f"marine weather on route {plant_id or 'all'}")
+        w = out.get("weather", {})
+        routes = {k: v for k, v in w.get("routes", {}).items() if not plant_id or k == plant_id}
+        return json.dumps({"source": w.get("source"), "routes": routes, "route_wave_m_used_by_planner": out["route_wave_m"],
+                           "sailing_not_advised": out["sailing_not_advised"], "wave_limit_m": 2.5})
+
+    @beta_tool
+    def departure_plan(plant_id: str) -> str:
+        """When should a vessel leave the factory load port for this plant: departure windows every 6 h for the next
+        72 h with the highest forecast wave on the way, risk, voyage hours including weather delay and arrival time.
+        From the Voyage Weather Agent (Shipping), based on the Open-Meteo marine forecast.
+
+        Args:
+            plant_id: Plant code such as "PP C".
+        """
+        out = ask_agent("Voyage Weather Agent", "shipping", "/agents/voyage-weather/run", f"departure windows to {plant_id}")
+        return json.dumps({"source": out["source"], "windows": out["plants"].get(plant_id, []),
+                           "note": "transit_h and arrive_in_h are counted from leaving the load port (sea time only). A vessel must first reach "
+                                   "the port and load for 12 h; the dispatch plan's eta_h already adds that. Quote eta_h for arrival."})
+
+    @beta_tool
+    def dispatch_plan_and_alarms() -> str:
+        """Latest dispatch plan from the Dispatch Planner Agent, decisions waiting for approval, and the latest alarms."""
+        trace.append({"agent": "Dispatch Planner Agent", "enterprise": "global", "request": "latest plan and alarms"})
+        last = latest_plan()
+        plan = [{"plant_id": p["plant_id"], "cement_type": p.get("cement_type"), "vessel": p.get("vessel"), "quantity_ton": p.get("quantity_ton"),
+                 "eta_h": p.get("eta_h", p.get("arrival_hours")), "slack_hours": p.get("slack_hours"), "chosen_by": p.get("basis"),
+                 "departure": (p.get("departure") or {}).get("advice"), "warnings": p.get("warnings"), "gap": p.get("gap"),
+                 "alternatives": p.get("alternatives")} for p in (last["plan"] if last else [])]
+        return json.dumps({"run": last["id"] if last else None, "computed_at": last["started"] if last else None, "plan": plan,
+                           "pending_decisions": [{k: d[k] for k in ("id", "action", "priority", "status")} for d in DECISIONS.values() if d["status"] == "Requires human approval"],
+                           "alarms": [{k: a[k] for k in ("title", "clock", "recommendation")} for a in list(ALARMS)[:5]]})
+
+    return [silo_status, demand_forecast, plant_priority, fleet_positions, ships_for_plant, route_weather, departure_plan, dispatch_plan_and_alarms]
 
 
 @app.post("/ask")
 def ask(q: Question):
-    """Pull channel (proposal 7.3): answers only from the latest verified plan."""
-    last = latest_plan()
-    if not last:
-        return {"answer": "No plan has been computed yet. Run a scenario in the Simulation Center first.", "source": "template"}
-    plan = last["plan"]
-    pid = re.search(r"pp\s*([a-i])\b", q.question.lower())
-    if pid:
-        target = f"PP {pid.group(1).upper()}"
-        sel = [p for p in plan if p["plant_id"] == target]
-        if not sel:
-            rank = next((r for r in call("manufacturer", "GET", "/plants") if r["plant_id"] == target), None)
-            pr = rank["priority"] if rank else {}
-            return {"answer": f"{target} has no dispatch in the latest plan. Priority score {pr.get('priority_score')} (rank {pr.get('rank')}), "
-                              f"stock-out in {pr.get('stockout_days')} days.", "source": "template", "run_id": last["id"]}
-        text, src = narrate(sel, "")
-        return {"answer": text, "source": src, "run_id": last["id"]}
-    text, src = narrate(plan[:3], f"Latest plan from run {last['id']} ({last['title']}).")
-    return {"answer": text, "source": src, "run_id": last["id"]}
+    """Pull channel: a person asks; Claude decides which agents to ask (tool use), the agents compute, Claude answers."""
+    client = claude()
+    trace = []
+    if not client:
+        last = latest_plan()
+        if not last:
+            return {"answer": "CLAUDE_API_KEY is not set and no plan has been computed yet.", "source": "template", "trace": []}
+        text, src = narrate(last["plan"][:3], f"Latest plan from run {last['id']}.")
+        return {"answer": text, "source": src, "trace": []}
+    audit(q.role, "ask the agents", q.question[:120])
+    tools = ask_tools(trace, q.role)
+    try:
+        runner = client.beta.messages.tool_runner(
+            model=CLAUDE_MODEL, max_tokens=4096, max_iterations=8, system=ASK_SYSTEM, tools=tools,
+            output_config={"effort": "low"},
+            messages=[{"role": h["role"], "content": str(h["content"])} for h in q.history[-10:] if h.get("role") in ("user", "assistant") and h.get("content")]
+            + [{"role": "user", "content": q.question}])
+        final = runner.until_done()
+    except Exception as ex:  # noqa: BLE001
+        return {"answer": f"The language model could not be reached ({type(ex).__name__}). The agents and dashboards still work.",
+                "source": "error", "trace": trace}
+    answer = "".join(b.text for b in final.content if b.type == "text").strip()
+    return {"answer": answer or "No answer.", "source": f"{CLAUDE_MODEL} with {len(trace)} agent call(s)", "trace": trace}
 
 
 ARCH = {
@@ -743,7 +1059,7 @@ ARCH = {
                      "P": ["REST/JSON :8001", "A2A task endpoints /agents/*/run", "X-API-Key auth"], "origin": "proposal"},
     "shipping": {"U": ["Shipping Manager"], "M": ["Fleet Overview", "Live Tracking", "Voyage History", "ETA Prediction", "Ship Ranking", "Maintenance"],
                  "D": ["MongoDB 'shipping': vessels (19, nested GPS track/engine), voyages (282, 2,202 events), weather (91 route points), assignments"],
-                 "A": ["Fleet Tracking Agent"], "P": ["REST/JSON :8002 (camelCase)", "A2A /agents/fleet-tracking/run", "X-API-Key auth"], "origin": "proposal (subsidiary)"},
+                 "A": ["Fleet Tracking Agent", "Voyage Weather Agent"], "P": ["REST/JSON :8002 (camelCase)", "A2A /agents/fleet-tracking/run", "A2A /agents/voyage-weather/run", "X-API-Key auth"], "origin": "proposal (subsidiary)"},
     "distribution": {"U": ["Distributor Manager"], "M": ["Regional Inventory", "Distributor Orders", "Regional Demand", "Order Fulfillment"],
                      "D": ["SQLite: region (9), distributor (18), sales_order (72), regional_demand; unit = 50 kg bags"],
                      "A": ["Distribution Agent (extension)"], "P": ["REST/JSON :8003", "A2A /agents/distribution/run"], "origin": "prototype extension"},
@@ -776,11 +1092,15 @@ WORLD = {}
 
 
 def world_reset():
+    REJECTED.clear()
     WORLD.update(running=False, speed=1.0, t=0.0, start=datetime.now().replace(minute=0, second=0, microsecond=0),
                  pause_reason="Press play to start the clock", log=deque(maxlen=80), last_trigger={}, story_done=set(),
                  plants=[], vessels=[], stockouts=set())
     try:
         WORLD["plants"] = call("manufacturer", "GET", "/world/state")
+        for pl in WORLD["plants"]:
+            pl["status"] = silo_status(pl)
+            pl["lead_days"] = round(fastest_days(pl["plant_id"]) + 1, 1)
         WORLD["vessels"] = call("shipping", "GET", "/world/state")["vessels"]
     except Exception:  # noqa: BLE001  enterprise APIs may still be starting
         pass
@@ -796,16 +1116,29 @@ def wlog(kind, text):
     WORLD["log"].appendleft({"clock": clock_label(), "t": round(WORLD["t"], 1), "kind": kind, "text": text})
 
 
-def start_live_run(event, ext=(), title=None):
+def start_live_run(event, ext=(), title=None, trigger=None):
     for a in AGENTS.values():
         a["status"] = "Idle"
     rid = "R-" + uuid.uuid4().hex[:6].upper()
     RUNS[rid] = {"id": rid, "scenario": "live", "title": title or f"Live {clock_label()}: {event}", "status": "Running", "started": now(),
                  "steps": [], "ext": list(ext), "plan": [], "by": "event-driven (no human trigger)",
-                 "live": {"event": f"{clock_label()} · {event}", "inject": [], "ext": list(ext)}}
+                 "live": {"event": f"{clock_label()} · {event}", "inject": [], "ext": list(ext)}, "trigger": trigger}
     audit("orchestrator", "autonomous run", event)
     threading.Thread(target=execute_scenario, args=(RUNS[rid],), daemon=True).start()
     return rid
+
+
+def fastest_days(plant_id):
+    """Best case for a new delivery: 12 h loading at the factory + sailing at 11 kn."""
+    pl = PLANT_BY_ID[plant_id]
+    return (12 + sea_distance_nm((LOAD_PORT["lat"], LOAD_PORT["lon"]), (pl["lat"], pl["lon"])) / 11) / 24
+
+
+def silo_status(pl):
+    lead = fastest_days(pl["plant_id"]) + 1  # one day of reserve on top of the fastest possible delivery
+    if pl["low"] or pl["days_left"] < lead:
+        return "critical"
+    return "watch" if pl["days_left"] < lead + 2 else "safe"
 
 
 def world_step():
@@ -824,6 +1157,9 @@ def world_step():
         res = call("manufacturer", "POST", "/world/deliver", arr)
         wlog("arrive", f"{arr['vessel']} berthed at {arr['plant_id']} and unloaded {res['unloaded_ton']:,.0f} t {arr['cement_type']}")
     WORLD["plants"] = call("manufacturer", "POST", "/world/tick", {"hours": h})
+    for pl in WORLD["plants"]:
+        pl["status"] = silo_status(pl)
+        pl["lead_days"] = round(fastest_days(pl["plant_id"]) + 1, 1)
     WORLD["vessels"] = ship["vessels"]
     WORLD["t"] += h
     for pl in WORLD["plants"]:
@@ -850,11 +1186,13 @@ def world_step():
     # Event detection: a silo crossing the 25 % rule wakes the agents (once per plant per 36 simulated hours).
     for pl in sorted(WORLD["plants"], key=lambda x: x["level_pct"]):
         key = f"{pl['plant_id']} {pl['cement_type']}"
-        if pl["low"] and WORLD["t"] - WORLD["last_trigger"].get(key, -999) > 36:
+        if pl["status"] == "critical" and WORLD["t"] - WORLD["last_trigger"].get(key, -999) > 36:
             WORLD["last_trigger"][key] = WORLD["t"]
-            text = f"IIoT silo sensor: {key} at {pl['level_pct']:.0%} (rule: below 25 %), {pl['days_left']} days of stock left"
+            rule = "below 25 %" if pl["low"] else f"stock lasts {pl['days_left']} days, less than delivery lead time {pl['lead_days']} days"
+            text = f"IIoT silo sensor: {key} at {pl['level_pct']:.0%} (rule: {rule}), {pl['days_left']} days of stock left"
             wlog("event", text)
-            start_live_run(text, title=f"Live {clock_label()}: low stock at {key}")
+            start_live_run(text, title=f"Live {clock_label()}: low stock at {key}",
+                           trigger={"plant_id": pl["plant_id"], "cement_type": pl["cement_type"], "level_pct": pl["level_pct"], "days_left": pl["days_left"]})
             return
 
 
@@ -877,12 +1215,37 @@ class Speed(BaseModel):
 def world():
     if not WORLD.get("plants"):
         world_reset()
-    pend = [{k: d[k] for k in ("id", "action", "priority", "expected_impact", "vessel", "plant_id")} for d in DECISIONS.values()
+    pend = [{k: d.get(k) for k in ("id", "action", "priority", "expected_impact", "vessel", "plant_id", "eta_h", "slack_hours", "late")} for d in DECISIONS.values()
             if d["status"] == "Requires human approval"]
     return {"clock": clock_label(), "t": round(WORLD["t"], 2), "running": WORLD["running"], "speed": WORLD["speed"],
             "pause_reason": WORLD["pause_reason"], "plants": WORLD["plants"], "vessels": WORLD["vessels"],
             "log": list(WORLD["log"])[:30], "pending": pend, "story": [{"at": a, "text": t} for a, _, t, *_ in STORY],
-            "storm_routes": ["PP F"] if "storm" in WORLD["story_done"] and "calm" not in WORLD["story_done"] else []}
+            "storm_routes": ["PP F"] if "storm" in WORLD["story_done"] and "calm" not in WORLD["story_done"] else [],
+            "factory": factory_stock(), "routes": route_weather_now(), "alarms": [{k: a[k] for k in ("id", "title", "clock", "severity", "acknowledged")} for a in list(ALARMS)[:5]]}
+
+
+_factory_cache = {"t": 0.0, "v": None}
+_routes_cache = {"t": 0.0, "v": None}
+
+
+def route_weather_now():
+    """Sea state per route for the map colours (cached 30 s; the forecast itself refreshes every 30 min)."""
+    if time.time() - _routes_cache["t"] > 30:
+        try:
+            _routes_cache.update(t=time.time(), v=call("shipping", "GET", "/weather/routes"))
+        except Exception:  # noqa: BLE001
+            pass
+    return _routes_cache["v"]
+
+
+def factory_stock():
+    """Main silos at the factory load port, the origin of every voyage (cached 5 s for the 1.5 s map poll)."""
+    if time.time() - _factory_cache["t"] > 5:
+        try:
+            _factory_cache.update(t=time.time(), v=call("manufacturer", "GET", "/load-port"))
+        except Exception:  # noqa: BLE001
+            pass
+    return _factory_cache["v"]
 
 
 @app.post("/world/play")

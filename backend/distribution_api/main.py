@@ -60,6 +60,8 @@ def regions(_=Depends(require("read:shared"))):
     for r in out:
         r["days_of_stock"] = round(r["stock_bags"] / r["daily_offtake_bags"], 1)
         r["below_safety"] = r["stock_bags"] < r["safety_stock_bags"]
+        # one risk rule used by the agent, the KPI and the alerts
+        r["at_risk"] = r["below_safety"] or r["days_of_stock"] < 3 or (r["fill_rate"] or 1) < 0.5
     return out
 
 
@@ -82,13 +84,13 @@ def demand(_=Depends(require("read:shared"))):
 def distribution_agent(_=Depends(require("agents"))):
     t0 = time.perf_counter()
     reg = regions()
-    at_risk = [r for r in reg if r["below_safety"] or r["days_of_stock"] < 3 or (r["fill_rate"] or 1) < 0.5]
+    at_risk = [r for r in reg if r["at_risk"]]
     signals = [{"plant_id": r["served_by_plant"], "region": r["region_name"],
                 "open_order_ton": round(r["open_order_bags"] / 20, 1), "days_of_stock": r["days_of_stock"]} for r in at_risk]
     return {"agent": "Distribution Agent (extension)", "enterprise": "distribution", "status": "Completed",
             "inputs": {"regions": len(reg), "unit": "bags (50 kg)"},
             "outputs": {"regions": reg, "regions_at_risk": signals},
-            "log": [f"Checked {len(reg)} regions, 18 distributors", f"{len(at_risk)} regions below safety stock or low fill rate",
+            "log": [f"Checked {len(reg)} regions, 18 distributors", f"{len(at_risk)} regions at risk (below safety stock, under 3 days of stock or fill rate under 50 %)",
                     "Converted bags to tons for the orchestrator (20 bags = 1 t)"],
             "duration_ms": round((time.perf_counter() - t0) * 1000, 1)}
 

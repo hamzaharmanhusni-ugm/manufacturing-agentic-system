@@ -226,7 +226,9 @@ def hhmmss(ts):
 
 
 def header(title, subtitle="", synthetic=True):
-    flag = '<span class="flag">Synthetic data</span>' if synthetic else ""
+    from i18n import T
+    title, subtitle = T(title), T(subtitle)
+    flag = f'<span class="flag">{T("Synthetic data")}</span>' if synthetic else ""
     st.markdown(f'<div class="ph"><div><h1>{e(title)}</h1><div class="sub">{subtitle}</div></div>{flag}</div>', unsafe_allow_html=True)
 
 
@@ -241,6 +243,8 @@ def kpis(items, cols=None):
 
 
 def section(title, caption=""):
+    from i18n import T
+    title, caption = T(title), T(caption)
     st.markdown(f'<div class="sec"><span class="t">{e(title)}</span><span class="c">{caption}</span></div>', unsafe_allow_html=True)
 
 
@@ -250,12 +254,23 @@ def alert(title, body="", source="", severity="warning"):
                 unsafe_allow_html=True)
 
 
+BADGE = {"Orchestrator Agent": "orchestrator", "Stock Monitoring Agent": "stock_monitoring", "ML Forecasting Agent": "ml_forecasting",
+         "Demand & Priority Agent": "demand_priority", "Fleet Tracking Agent": "fleet_tracking", "Dispatch Planner Agent": "dispatch_planner",
+         "Narrator Agent": "narrator", "Distribution Agent (extension)": "distribution", "Procurement Agent (extension)": "procurement"}
+
+
+def agent_icon(name, size=34):
+    """ChatGPT-drawn badge that shows what the agent does (static files in frontend/static)."""
+    src = f"app/static/agents/{BADGE[name]}.png" if name in BADGE else ("app/static/icons/weather.png" if "Weather" in name else "")
+    return f'<img src="{src}" width="{size}" height="{size}" style="vertical-align:middle;margin-right:8px;border-radius:6px">' if src else ""
+
+
 def agent_card(a):
     ext = '<span class="tag">extension</span>' if a.get("origin") not in (None, "", "proposal") else ""
     ms = a.get("last_duration_ms")
     note = a.get("last_log") or a.get("role")
     return (f'<div class="slip"><div class="ln"><span>{chip(a.get("host"))}{ext}</span>{badge(a.get("status") or "Idle")}</div>'
-            f'<div class="nm">{e(a.get("name"))}</div><div class="rl" title="{e(note)}">{e(note)}</div>'
+            f'<div class="nm">{agent_icon(a.get("name"))}{e(a.get("name"))}</div><div class="rl" title="{e(note)}">{e(note)}</div>'
             f'<div class="ln"><span>Last run {e(hhmmss(a.get("last_run")))}</span>'
             f'<span>{f"{ms:,.0f} ms" if isinstance(ms, (int, float)) else "not run"}</span></div></div>')
 

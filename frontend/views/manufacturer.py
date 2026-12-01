@@ -7,6 +7,7 @@ import streamlit as st
 import agents_panel
 import ui
 from client import get
+from i18n import T
 
 ui.guard("manufacturer")
 ui.header("Cement Manufacturing", "Enterprise 1 · PostgreSQL · REST :8001 · Marketing and Operations departments (proposal scope)")
@@ -36,10 +37,15 @@ if "Executive" in tabs:
                      color_continuous_scale=["#cbd5e1", "#0891b2", "#1e3a8a"], range_color=[1, 5], height=330, title="Plant priority score (Eq. 14, scale 1 to 5)")
         fig.update_layout(margin=dict(l=10, r=10, t=40, b=10), coloraxis_showscale=False, yaxis_title=None)
         c1.plotly_chart(fig, use_container_width=True)
-        fig = px.scatter(series, x="days_of_cover", y="stockout_days", color="cement_type", text="plant_id", size="daily_demand_p50", height=330,
+        # ponytail: plants sit close together, so names live in the tooltip; only points in the red zone get a small label
+        sc = series.assign(label=series.plant_id.where(series.stockout_days < 3, ""))
+        fig = px.scatter(sc, x="days_of_cover", y="stockout_days", color="cement_type", text="label", size="daily_demand_p50", height=330,
+                         hover_name="plant_id", hover_data={"label": False, "days_of_cover": ":.1f", "stockout_days": ":.1f", "daily_demand_p50": ":,.0f"},
+                         labels={"days_of_cover": T("Days of cover"), "stockout_days": T("Stock-out (days)"), "daily_demand_p50": T("Daily demand P50 (t)"),
+                                 "cement_type": T("Cement type")},
                          title="Days of cover vs ARIMA stock-out time", color_discrete_map={"PCC": "#0891b2", "OPC": "#1e3a8a"})
         fig.add_hrect(y0=0, y1=3, fillcolor="#fee2e2", opacity=0.5, line_width=0)
-        fig.update_traces(textposition="top center")
+        fig.update_traces(textposition="middle right", textfont_size=10)
         fig.update_layout(margin=dict(l=10, r=10, t=40, b=10))
         c2.plotly_chart(fig, use_container_width=True)
 

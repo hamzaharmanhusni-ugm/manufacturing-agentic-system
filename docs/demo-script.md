@@ -4,7 +4,7 @@ Durasi sekitar 12 menit. Jalankan `python run_all.py`, buka http://localhost:300
 
 ## 0. Pembuka (1 menit), Control Center
 
-- Tunjukkan ledger di bagian atas: empat enterprise terhubung, sembilan agent, pesanan, kapal, dan indeks kesehatan rantai pasok.
+- Tunjukkan ledger di bagian atas: empat enterprise terhubung, sepuluh agent, pesanan, kapal, dan indeks kesehatan rantai pasok.
 - Tunjukkan buku besar enterprise: setiap enterprise memiliki API, port, basis data, dan agent sendiri. Klik salah satu tautan untuk membuka dashboard enterprise.
 - Sampaikan prinsip: *code decides, AI explains, people act*.
 

@@ -36,3 +36,18 @@ def apply(fig, height=None):
     if height:
         fig.update_layout(height=height)
     return fig
+
+
+def table(df, cols, fmt=None):
+    """Display-ready table for st.dataframe: keeps `cols` ({field: label}) in order, translates the labels,
+    shows missing values as '-' and numbers with thousands separators. fmt: {field: format string or callable}."""
+    from i18n import T
+    d = df[[c for c in cols if c in df]].rename(columns={c: T(lbl) for c, lbl in cols.items()})
+    # a dict formatter only touches its own columns, so set the default for every column first
+    return (d.style.format(na_rep="-", thousands=",", precision=1)
+            .format({T(cols[c]): f for c, f in (fmt or {}).items() if c in df}, na_rep="-", thousands=",", precision=1))
+
+
+def rows_height(n):
+    """Pixel height that shows every row of an st.dataframe (no inner scroll)."""
+    return 35 * (n + 1) + 3

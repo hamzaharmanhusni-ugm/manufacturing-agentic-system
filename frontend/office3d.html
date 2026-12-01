@@ -26,7 +26,7 @@
   #state b { color:#fff; }
   #state .dot { display:inline-block; width:9px; height:9px; margin-right:6px; vertical-align:0; background:#9fb2cf; }
   #state .dot.run { background:var(--livef); } #state .dot.appr { background:#a78bfa; } #state .dot.pause { background:#9fb2cf; }
-  /* approvals strip: Box 8 lives here too */
+  /* approvals strip: the Approval box lives here too */
   #approvals { display:none; border:1px solid var(--appr); background:#faf7ff; padding:6px 10px; }
   #approvals .h { font-size:10px; font-weight:700; letter-spacing:.1em; color:var(--appr); margin-bottom:4px; }
   .dec { display:flex; align-items:center; gap:10px; padding:4px 0; border-top:1px solid #e9e3fb; font-size:13px; }
@@ -36,12 +36,16 @@
   .dec .no { background:#fff; color:var(--ink); border:1px solid var(--ink); padding:4px 14px; font-weight:650; margin-left:18px; }
   .dec button:disabled { opacity:.45; cursor:not-allowed; }
   /* main: 3D office left, sea map right */
-  #main { display:grid; grid-template-columns: 57% 43%; gap:8px; min-height:0; }
+  #main { display:grid; grid-template-columns: 0 1fr 290px; gap:8px; min-height:0; }
+  #main.ai { grid-template-columns: 38% 1fr 290px; }
+  #main:not(.ai) #office { visibility:hidden; }
   .pane { position:relative; border:1px solid var(--rule); background:#fff; min-height:0; overflow:hidden; }
   .pane .cap { position:absolute; left:0; top:0; z-index:500; background:var(--ink); color:#fff; font-size:10px; font-weight:700; letter-spacing:.1em; padding:3px 8px; }
   #stage { position:absolute; inset:0; }
-  #map { position:absolute; inset:0; background:#dfe8f1; }
-  #map .leaflet-tile-pane { filter: grayscale(1) contrast(.85) brightness(1.08); }
+  #map { position:absolute; inset:0 0 74px 0; background:#dfe8f1; }
+  #legend2 { position:absolute; left:0; right:0; bottom:0; height:74px; overflow:hidden; align-content:center; background:#fff; border-top:1px solid var(--rule); }
+  #map .leaflet-tile-pane { filter: saturate(.9) brightness(1.02); }
+  .wv { font:700 9.5px sans-serif; padding:1px 5px; border-radius:8px; color:#fff; white-space:nowrap; box-shadow:0 1px 2px rgba(0,0,0,.3); }
   .lbl { font-size:10.5px; font-weight:700; color:var(--ink); background:#fff; border:1px solid var(--rule); padding:1px 5px; white-space:nowrap; pointer-events:none; }
   .lbl small { display:block; font-weight:600; font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink3); }
   .lbl.s-run small { color:var(--live); } .lbl.s-appr small { color:var(--appr); } .lbl.s-fail small { color:var(--alarm); }
@@ -65,6 +69,37 @@
   .pm .g i.low { background:var(--alarm); } .pm .g.out { border-color:var(--alarm); }
   .pm .d { font-size:9px; font-weight:600; color:var(--ink3); }
   .pm.flash { box-shadow:0 0 0 3px #22d3ee; }
+  .pin { width:30px; height:30px; border-radius:50%; background:#fff; border:3px solid var(--c,#0e7490);
+         box-shadow:0 1px 4px rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; position:relative; }
+  .pin img { width:21px; height:21px; } .pin svg { width:15px; height:15px; fill:var(--c); }
+  .pin.flash { box-shadow:0 0 0 5px #22d3ee; }
+  .pin .b { position:absolute; top:-8px; right:-9px; background:#b91c1c; color:#fff; border:1.5px solid #fff;
+            border-radius:9px; font:700 9px/1 sans-serif; padding:2px 4px; }
+  .pinlbl.l { margin:2px 0 0 -30px; }
+  .pinlbl { font:700 10px/1 sans-serif; color:#0b1b33; text-shadow:0 0 3px #fff,0 0 3px #fff; white-space:nowrap; margin:2px 0 0 -6px; }
+  .fac { width:36px; height:36px; border-radius:8px; background:#fff; border:3px solid #0b1b33; box-shadow:0 1px 4px rgba(0,0,0,.4);
+         display:flex; align-items:center; justify-content:center; } .fac img, .fac svg { width:28px; height:28px; }
+  .shp { width:26px; height:26px; display:block; }
+  #ops { overflow:auto; padding:8px 10px; font:12px sans-serif; color:#0b1b33; }
+  #ops h5 { margin:2px 0 6px; font:800 11px sans-serif; letter-spacing:.08em; color:#5b6b82; }
+  #ops .kp { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px; }
+  #ops .kp div { border:1px solid var(--rule); padding:6px; text-align:center; } #ops .kp b { display:block; font-size:20px; }
+  #ops .it { border-left:4px solid var(--c); background:#f8fafc; padding:6px 8px; margin-bottom:6px; cursor:pointer; }
+  #ops .it b { font-size:12.5px; } #ops .it .r { color:#334155; margin-top:2px; }
+  #ops .ok { color:#0f766e; font-weight:600; }
+  .pop h4 { margin:0 0 2px; font:800 13px sans-serif; color:#0b1b33; } .pop .s { font:600 10.5px sans-serif; color:#5b6b82; margin-bottom:6px; }
+  .pop .st { display:inline-block; padding:1px 7px; border-radius:9px; font:700 10px sans-serif; color:#fff; }
+  .cyls { display:flex; gap:10px; margin:6px 0 4px; }
+  .cyl { text-align:center; font:600 10px sans-serif; color:#0b1b33; }
+  .cyl .t { width:40px; height:62px; border:1.5px solid #94a3b8; border-radius:20px/7px; position:relative; overflow:hidden; background:#f1f5f9; margin:0 auto 3px; }
+  .cyl .f { position:absolute; left:0; right:0; bottom:0; border-radius:0 0 18px 18px/0 0 6px 6px; }
+  .cyl .p { position:absolute; left:0; right:0; top:40%; font:800 11px sans-serif; color:#0b1b33; text-shadow:0 0 3px #fff; }
+  .pop table { border-collapse:collapse; font:11px sans-serif; margin-top:4px; } .pop td { padding:1px 6px 1px 0; }
+  #atoast { position:absolute; top:34px; left:50%; transform:translateX(-50%); z-index:900; display:none; max-width:92%;
+            background:#fef2f2; border:2px solid #b91c1c; padding:8px 12px; font:600 12px sans-serif; color:#7f1d1d; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+  #atoast b { display:block; font-size:13px; color:#b91c1c; } #atoast button { margin-top:6px; }
+  #legend2 { display:flex; flex-wrap:wrap; gap:5px; padding:6px 4px 0; }
+  #legend2 span { font:600 10.5px sans-serif; padding:2px 8px; border-radius:10px; border:1px solid; white-space:nowrap; }
   .lp { background:var(--act); color:#fff; font-size:10px; font-weight:800; padding:2px 6px; letter-spacing:.06em; white-space:nowrap; }
   .vs svg { overflow:visible; }
   .leaflet-tooltip { font-family:inherit; font-size:11px; border-radius:0; }
@@ -92,16 +127,30 @@
     <label class="k" for="speed">Speed</label>
     <select id="speed"><option value="0.5">0.5 h/s</option><option value="1" selected>1 h/s</option><option value="2">2 h/s</option><option value="4">4 h/s</option></select>
     <div id="state"><span class="dot pause"></span>Press Play: plants start selling, silos drain, vessels sail.</div>
-    <button id="screens">Screens on</button>
+    <button id="aiview">AI view: show agents</button>
+    <button id="screens">Screens off</button>
     <button id="reset">Reset story</button>
   </div>
-  <div id="approvals"><div class="h">BOX 8 · AUTHORISATION · THE CLOCK WAITS FOR YOUR SIGNATURE</div><div id="decs"></div></div>
+  <div id="approvals"><div class="h">APPROVAL BOX · THE CLOCK WAITS FOR YOUR SIGNATURE</div><div id="decs"></div></div>
   <div id="main">
-    <div class="pane"><div class="cap">AGENT OFFICE · WHO IS THINKING</div><div id="stage"></div>
+    <div class="pane" id="office"><div class="cap">AGENT OFFICE · WHO IS THINKING</div><div id="stage"></div>
       <div id="panel"><button class="x" id="closeP" aria-label="Close">×</button><div id="pBody"></div></div>
       <div id="hint">Drag to rotate · scroll to zoom · click a robot to learn what it does</div><div id="err"></div></div>
-    <div class="pane"><div class="cap">THE REAL WORLD · SILOS AND VESSELS</div><div id="map"></div>
-      <div id="legend">Vessel <span style="background:#0891b2"></span>laden <span style="background:#9aa8bb"></span>empty <span style="background:#0b1b33"></span>at port · Silo <span style="background:#0891b2"></span>ok <span style="background:#b91c1c"></span>below 25 %</div></div>
+    <div class="pane"><div class="cap">THE REAL WORLD · SILOS AND VESSELS</div><div id="map"></div><div id="atoast"></div>
+      <div id="legend2">
+        <span style="color:#b45309;border-color:#fcd34d;background:#fffbeb">◆ Loading / unloading</span>
+        <span style="color:#0369a1;border-color:#7dd3fc;background:#f0f9ff">◆ Laden, to packing plant</span>
+        <span style="color:#475569;border-color:#cbd5e1;background:#f8fafc">◆ Empty, back to factory</span>
+        <span style="color:#0b1b33;border-color:#94a3b8;background:#fff">◆ Anchored / queue</span>
+        <span style="color:#0b1b33;border-color:#0b1b33;background:#fff">■ Factory main silos</span>
+        <span style="color:#0f766e;border-color:#5eead4;background:#f0fdfa">● Plant safe</span>
+        <span style="color:#b45309;border-color:#fcd34d;background:#fffbeb">● Watch</span>
+        <span style="color:#b91c1c;border-color:#fca5a5;background:#fef2f2">● Critical: stock lasts less than delivery time</span>
+        <span style="color:#0369a1;border-color:#7dd3fc;background:#fff">━ Route, calm sea</span>
+        <span style="color:#c2410c;border-color:#fdba74;background:#fff">━ Route, waves 1.5 to 2.5 m</span>
+        <span style="color:#b91c1c;border-color:#fca5a5;background:#fff">┅ Route closed, waves above 2.5 m</span>
+      </div></div>
+    <div class="pane" id="ops"></div>
   </div>
   <div id="bottom">
     <div id="steps">
@@ -123,7 +172,22 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 
-const ORCH = "__ORCH__", ROLE = "__ROLE__", CAN_APPROVE = __CAN_APPROVE__, CAN_SIM = __CAN_SIM__;
+const ORCH = "__ORCH__", ROLE = "__ROLE__", CAN_APPROVE = __CAN_APPROVE__, CAN_SIM = __CAN_SIM__, LANG = "__LANG__";
+const ID = { "FACTORY": "PABRIK", "Safe": "Aman", "Watch": "Waspada", "Critical": "Kritis", "days left": "hari tersisa", "days left at today's use": "hari tersisa (laju pemakaian hari ini)", "stock lasts": "stok cukup",
+  "days, a new delivery needs": "hari, pengiriman baru butuh", "Order now.": "Kirim sekarang.", "days. Plan a delivery soon.": "hari. Segera rencanakan pengiriman.",
+  "All silos have enough stock.": "Semua silo cukup stok.", "Agents recommend": "Rekomendasi agent", "Waiting for approval in the Approval box above.": "Menunggu persetujuan di kotak persetujuan di atas.",
+  "OPERATIONS NOW": "OPERASI SAAT INI", "plants": "plant", "ships sailing": "kapal berlayar", "critical": "kritis", "NEEDS ATTENTION": "PERLU PERHATIAN",
+  "All plants are safe.": "Semua plant aman.", "FACTORY MAIN SILOS": "SILO UTAMA PABRIK", "No vessel heading here yet": "Belum ada kapal menuju plant ini",
+  "Packing plant silos · delivery lead time": "Silo packing plant · waktu kirim", "days (loading + fastest sailing + 1 day reserve)": "hari (muat + pelayaran tercepat + cadangan 1 hari)",
+  "AI view: show agents": "Tampilan AI: tampilkan agent", "AI view: hide agents": "Tampilan AI: sembunyikan agent",
+  "Loading / unloading": "Muat / bongkar", "Laden, to packing plant": "Bermuatan, ke packing plant", "Empty, back to factory": "Kosong, kembali ke pabrik",
+  "Anchored / queue": "Berlabuh / antre", "Route, calm sea": "Rute, laut tenang", "Route, waves 1.5 to 2.5 m": "Rute, ombak 1,5 sampai 2,5 m",
+  "Route closed, waves above 2.5 m": "Rute ditutup, ombak di atas 2,5 m", "Factory main silos": "Silo utama pabrik", "Plant safe": "Plant aman", "Critical: stock lasts less than delivery time": "Kritis: stok habis sebelum kiriman tiba",
+  "Simulated clock": "Jam simulasi", "Speed": "Kecepatan", "Play": "Jalankan", "Pause": "Jeda", "Reset story": "Ulang cerita", "Screens off": "Layar mati", "Screens on": "Layar hidup",
+  "THE REAL WORLD · SILOS AND VESSELS": "DUNIA NYATA · SILO DAN KAPAL", "AGENT OFFICE · WHO IS THINKING": "KANTOR AGENT · SIAPA SEDANG BERPIKIR",
+  "APPROVAL BOX · THE CLOCK WAITS FOR YOUR SIGNATURE": "KOTAK PERSETUJUAN · JAM MENUNGGU TANDA TANGAN ANDA", "Late: mitigation required": "Terlambat: mitigasi wajib", "Reason for rejection (required):": "Alasan penolakan (wajib):",
+  "Approve": "Setujui", "Reject": "Tolak" };
+const tr = (t) => (LANG === "id" && ID[t]) || t;
 const ENT = { manufacturer: ["MFG", 0x1d4ed8], shipping: ["SHP", 0x0e7490], distribution: ["DST", 0x92400e], supplier: ["SUP", 0x5b21b6], orchestrator: ["GLB", 0x0b1b33] };
 const ZONES = { orchestrator: [0, 0, 10, 8], manufacturer: [-13, -1, 11, 8], shipping: [12, -1, 7, 6], distribution: [-9, 10, 7, 5], supplier: [9, 10, 7, 5] };
 const ZNAME = { orchestrator: "GLB Global", manufacturer: "MFG Manufacturer", shipping: "SHP Shipping", distribution: "DST Distribution", supplier: "SUP Supplier" };
@@ -208,7 +272,7 @@ const hl = label("Human approver<small>people act</small>", "lbl"); hl.position.
 human.userData = { name: "Human approver" };
 
 const robots = {}, pickables = [human];
-let template = null, screensOn = true;
+let template = null, screensOn = false;  // calmer default: click a robot or turn screens on
 new GLTFLoader().load("/app/static/models/RobotExpressive.glb", (g) => { template = g; build(); }, undefined,
   () => { $("err").style.display = "flex"; $("err").textContent = "Could not load the 3D model. Check that Streamlit static serving is enabled."; });
 function build() {
@@ -306,29 +370,94 @@ function fly(m) {
 const map = L.map("map", { zoomControl: true, attributionControl: true }).setView([-4.2, 118.2], 5);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors", maxZoom: 9 }).addTo(map);
 const LP = [-6.9, 112.05];
-L.marker(LP, { icon: L.divIcon({ className: "", html: '<div class="lp">LOAD PORT</div>', iconAnchor: [34, 9] }) }).addTo(map);
-const plantMk = {}, plantRoute = {}, vesselMk = {}, vesselLine = {};
-function plantHtml(rows, flash) {
-  const name = rows[0].plant_id;
-  const g = rows.map((p) => `<span class="g ${p.stocked_out ? "out" : ""}" title="${p.cement_type} ${(p.level_pct * 100).toFixed(0)}%"><i class="${p.low ? "low" : ""}" style="height:${(p.level_pct * 100).toFixed(0)}%"></i></span>`).join("");
-  const worst = rows.slice().sort((a, b) => a.level_pct - b.level_pct)[0];
-  return `<div class="pm ${flash ? "flash" : ""}">${name}<div class="gs">${g}<span class="d">${(worst.level_pct * 100).toFixed(0)}%<br>${worst.days_left ?? "-"} d</span></div></div>`;
+const ICON = { ship: "/app/static/icons/ship.png", plant: "/app/static/icons/plant.png", factory: "/app/static/icons/factory.png" };
+const SVG = {  // fallbacks when the PNG icons are missing
+  plant: '<svg viewBox="0 0 24 24" fill="#fff"><rect x="4" y="6" width="6" height="14" rx="3"/><rect x="13" y="9" width="6" height="11" rx="3"/></svg>',
+  factory: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M2 21V10l6 3V10l6 3V4h3v17z"/><rect x="18" y="8" width="3" height="13"/></svg>' };
+const img = (k) => `<img src="${ICON[k]}" onerror="this.outerHTML='${SVG[k].replace(/"/g, "&quot;")}'">`;
+const STATUS = { safe: ["#0f766e", tr("Safe")], watch: ["#d97706", tr("Watch")], critical: ["#b91c1c", tr("Critical")] };
+const factoryMk = L.marker(LP, { icon: L.divIcon({ className: "", html: `<div class="fac">${img("factory")}</div><div class="pinlbl">${tr("FACTORY")}</div>`, iconAnchor: [18, 18] }), zIndexOffset: 400 })
+  .addTo(map).bindPopup("", { minWidth: 220 });
+function factoryPopup(w) {
+  const f = w.factory || { stock: [] }, atPort = (w.vessels || []).filter((v) => ["loading", "anchored"].includes(v.mode));
+  const cap = { PCC: 60000, OPC: 25000 };  // illustrative silo capacity for the cylinder scale
+  return `<div class="pop"><h4>Factory main silos (load port)</h4><div class="s">Origin of every voyage: bulk cement is loaded here</div>
+    <div class="cyls">${f.stock.map((s) => cyl(s.cement_type, Math.min(1, s.available_ton / (cap[s.cement_type] || 60000)), `${Math.round(s.available_ton).toLocaleString()} t`)).join("")}</div>
+    <table><tr><td>Production capacity</td><td><b>${Math.round((f.production_capacity_factor ?? 1) * 100)} %</b></td></tr>
+    <tr><td>Vessels loading / waiting</td><td><b>${atPort.length}</b> ${atPort.map((v) => v.vessel).join(", ")}</td></tr></table></div>`;
+}
+function cyl(label, pct, sub, low) {
+  const c = low ? "linear-gradient(#f87171,#b91c1c)" : pct < 0.5 ? "linear-gradient(#fcd34d,#d97706)" : "linear-gradient(#5eead4,#0f766e)";
+  return `<div class="cyl"><div class="t"><div class="f" style="height:${Math.max(2, pct * 100).toFixed(0)}%;background:${c}"></div><div class="p">${(pct * 100).toFixed(0)}%</div></div>${label}<br><span style="color:#5b6b82">${sub}</span></div>`;
+}
+const plantMk = {}, plantRoute = {}, vesselMk = {}, vesselLine = {}, plantRows = {}, waveMk = {}, trail = {};
+let lastWorld = null;
+function worst(rows) { return rows.slice().sort((a, b) => ["critical", "watch", "safe"].indexOf(a.status) - ["critical", "watch", "safe"].indexOf(b.status) || a.days_left - b.days_left)[0]; }
+const LBL_LEFT = ["PP A"];  // ponytail: fixed offsets for neighbours that collide at the default zoom
+function plantIcon(rows, flash) {
+  const w = worst(rows), st = STATUS[w.status || (w.low ? "critical" : "safe")], nbad = rows.filter((r) => r.status === "critical").length;
+  return L.divIcon({ className: "", iconAnchor: [15, 15], popupAnchor: [0, -14],
+    html: `<div class="pin ${flash ? "flash" : ""}" style="--c:${st[0]}">${img("plant")}${nbad ? `<span class="b">${nbad}</span>` : ""}</div><div class="pinlbl ${LBL_LEFT.includes(rows[0].plant_id) ? "l" : ""}">${rows[0].plant_id}</div>` });
+}
+function plantPopup(pid) {
+  const rows = plantRows[pid] || [], w = worst(rows), st = STATUS[w.status || "safe"];
+  const coming = (lastWorld?.vessels || []).filter((v) => v.destination === pid && v.mode === "laden");
+  const next = (lastWorld?.vessels || []).filter((v) => v.assigned === pid && v.mode !== "laden");
+  return `<div class="pop"><h4>${pid} <span class="st" style="background:${st[0]}">${st[1]}</span></h4>
+    <div class="s">${tr("Packing plant silos · delivery lead time")} ${w.lead_days ?? "-"} ${tr("days (loading + fastest sailing + 1 day reserve)")}</div>
+    <div style="font:600 12px sans-serif;margin:4px 0;color:${st[0]}">${verdict(w)}</div>
+    <div class="cyls">${rows.map((r) => cyl(r.cement_type, r.level_pct, `${r.days_left ?? "-"} ${tr("days left at today's use")}`, r.status === "critical")).join("")}</div>
+    ${pendingFor(pid)}
+    <table>${coming.map((v) => `<tr><td>⛴ ${v.vessel}</td><td>${Math.round(v.cargo_ton || 0).toLocaleString()} t ${v.cargo_type || ""}, sailing here${v.delay_hours ? `, delay ${v.delay_hours} h` : ""}</td></tr>`).join("")}
+    ${next.map((v) => `<tr><td>⚓ ${v.vessel}</td><td>assigned, ${v.mode}</td></tr>`).join("")}
+    ${!coming.length && !next.length ? `<tr><td>${tr("No vessel heading here yet")}</td></tr>` : ""}</table></div>`;
+}
+function verdict(w) {
+  if (!w) return "";
+  if (w.status === "critical") return `${w.cement_type}: ${tr("stock lasts")} ${w.days_left} ${tr("days, a new delivery needs")} ${w.lead_days}. ${tr("Order now.")}`;
+  if (w.status === "watch") return `${w.cement_type}: ${tr("stock lasts")} ${w.days_left} ${tr("days. Plan a delivery soon.")}`;
+  return tr("All silos have enough stock.");
+}
+function pendingFor(pid) {
+  const d = (lastWorld?.pending || []).find((x) => x.plant_id === pid);
+  return d ? `<div style="margin:4px 0;padding:5px 7px;background:#f5f3ff;border:1px solid #c4b5fd;font:600 11.5px sans-serif">${tr("Agents recommend")}: ${d.action}<br>${tr("Waiting for approval in the Approval box above.")}</div>` : "";
+}
+function drawOps(w) {  // business-language summary next to the map
+  const plants = w.plants || [], by = {};
+  for (const p of plants) (by[p.plant_id] ||= []).push(p);
+  const rows = Object.entries(by).map(([pid, r]) => ({ pid, w: worst(r) })).filter((x) => x.w.status !== "safe")
+    .sort((a, b) => (a.w.status === "critical" ? 0 : 1) - (b.w.status === "critical" ? 0 : 1) || a.w.days_left - b.w.days_left);
+  const sailing = (w.vessels || []).filter((v) => v.mode === "laden").length;
+  const ncrit = rows.filter((x) => x.w.status === "critical").length;
+  $("ops").innerHTML = `<h5>${tr("OPERATIONS NOW")}</h5><div class="kp"><div><b>${Object.keys(by).length}</b>${tr("plants")}</div><div><b>${sailing}</b>${tr("ships sailing")}</div><div><b style="color:${ncrit ? "#b91c1c" : "#0f766e"}">${ncrit}</b>${tr("critical")}</div></div>
+    <h5>${tr("NEEDS ATTENTION")}</h5>${rows.length ? rows.map((x) => `<div class="it" style="--c:${STATUS[x.w.status][0]}" onclick="plantMk['${x.pid}'] && plantMk['${x.pid}'].openPopup()"><b>${x.pid} · ${STATUS[x.w.status][1]}</b><div class="r">${verdict(x.w)}</div>${pendingFor(x.pid)}</div>`).join("")
+      : `<div class="ok">${tr("All plants are safe.")}</div>`}
+    <h5 style="margin-top:10px">${tr("FACTORY MAIN SILOS")}</h5>${((w.factory || {}).stock || []).map((s) => `<div>${s.cement_type}: <b>${Math.round(s.available_ton).toLocaleString()} t</b></div>`).join("")}`;
 }
 const prevLevel = {};
 let framed = false;
 function drawPlants(plants, storm) {
   const by = {}; for (const p of plants) (by[p.plant_id] ||= []).push(p);
   for (const [pid, rows] of Object.entries(by)) {
+    plantRows[pid] = rows;
     const ll = [rows[0].lat, rows[0].lon];
     const lvl = rows.reduce((a, r) => a + r.level_pct, 0);
     const flash = prevLevel[pid] != null && lvl > prevLevel[pid] + 0.05;
     prevLevel[pid] = lvl;
-    const icon = L.divIcon({ className: "", html: plantHtml(rows, flash), iconAnchor: [18, 46] });
     if (!plantMk[pid]) {
-      plantMk[pid] = L.marker(ll, { icon }).addTo(map);
+      plantMk[pid] = L.marker(ll, { icon: plantIcon(rows, flash), zIndexOffset: 300 }).addTo(map).bindPopup(() => plantPopup(pid), { minWidth: 240 });
       plantRoute[pid] = L.polyline([LP, ll], { color: "#9aa8bb", weight: 1, dashArray: "3 4" }).addTo(map);
-    } else plantMk[pid].setIcon(icon);
-    plantRoute[pid].setStyle(storm.includes(pid) ? { color: "#b91c1c", weight: 3, dashArray: "6 4" } : { color: "#9aa8bb", weight: 1, dashArray: "3 4" });
+    } else {
+      plantMk[pid].setIcon(plantIcon(rows, flash));
+      if (plantMk[pid].isPopupOpen()) plantMk[pid].setPopupContent(plantPopup(pid));
+    }
+    const rw = ((lastWorld?.routes || {}).routes || {})[pid], risk = storm.includes(pid) ? "not advised" : (rw ? rw.risk : "low");
+    const RC = { low: "#0ea5e9", medium: "#f59e0b", high: "#ea580c", "not advised": "#dc2626" };
+    plantRoute[pid].setStyle({ color: RC[risk], weight: risk === "low" ? 2.5 : 4, opacity: .85, dashArray: risk === "not advised" ? "8 6" : null });
+    const mid = [(LP[0] + ll[0]) / 2, (LP[1] + ll[1]) / 2];
+    const wtxt = rw ? `🌊 ${rw.max_wave_m} m` : "";
+    if (!waveMk[pid]) waveMk[pid] = L.marker(mid, { interactive: false, icon: L.divIcon({ className: "", html: "" }) }).addTo(map);
+    waveMk[pid].setIcon(L.divIcon({ className: "", iconAnchor: [18, 8], html: wtxt ? `<span class="wv" style="background:${RC[risk]}">${wtxt}</span>` : "" }));
   }
   if (!framed && Object.keys(plantMk).length && $("map").clientHeight) {
     map.invalidateSize();
@@ -336,12 +465,23 @@ function drawPlants(plants, storm) {
     framed = true;
   }
 }
-const VCOL = { laden: "#0891b2", ballast: "#9aa8bb", discharging: "#0b1b33", loading: "#0b1b33", anchored: "#0b1b33", maintenance: "#c9d2de" };
+const VCOL = { laden: "#0369a1", ballast: "#64748b", discharging: "#d97706", loading: "#d97706", anchored: "#0b1b33", maintenance: "#cbd5e1" };
 function shipIcon(v) {
-  const c = VCOL[v.mode] || "#0b1b33", big = v.mode === "laden" || v.assigned;
-  const s = big ? 18 : 13;
+  const c = VCOL[v.mode] || "#0b1b33", s = 26, moving = v.mode === "laden" || v.mode === "ballast";
   return L.divIcon({ className: "vs", iconSize: [s, s], iconAnchor: [s / 2, s / 2],
-    html: `<svg width="${s}" height="${s}" viewBox="-10 -10 20 20"><g transform="rotate(${(v.mode === "laden" || v.mode === "ballast") ? (v.heading - 90) : 0})"><path d="M8 0 L-7 -5 L-4 0 L-7 5 Z" fill="${c}" stroke="#fff" stroke-width="1.2"/></g></svg>` });
+    html: `<img class="shp" src="${ICON.ship}" style="transform:rotate(${moving ? (v.heading - 90) : 0}deg);filter:drop-shadow(0 0 1.6px ${c}) drop-shadow(0 0 1.6px ${c}) drop-shadow(0 0 1px ${c})">` });
+}
+const alarmSeen = new Set(); let alarmPrimed = false;
+function alarmToast(list) {  // push channel: the alarm pops up on the map without anyone asking
+  for (const a of list.slice().reverse()) {
+    if (alarmSeen.has(a.id)) continue;
+    alarmSeen.add(a.id);
+    if (!alarmPrimed) continue;
+    $("atoast").innerHTML = `<b>ALARM ${a.clock || ""}</b>${a.title}<br><span style="font-weight:500">The agents already found the vessels and distances: see the Approval box above and the Alert history page.</span><br><button onclick="this.parentElement.style.display='none'">OK</button>`;
+    $("atoast").style.display = "block";
+    setTimeout(() => { $("atoast").style.display = "none"; }, 15000);
+  }
+  alarmPrimed = true;
 }
 const targets = {};
 function drawVessels(vs) {
@@ -350,9 +490,13 @@ function drawVessels(vs) {
     const tip = `<b>${v.vessel}</b> · ${v.mode}${v.destination ? " → " + v.destination : ""}${v.cargo_ton ? " · " + Math.round(v.cargo_ton).toLocaleString() + " t " + (v.cargo_type || "") : ""}${v.assigned ? " · next: " + v.assigned : ""}${v.delay_hours ? " · delay " + v.delay_hours + " h" : ""}`;
     if (!vesselMk[v.vessel]) { vesselMk[v.vessel] = L.marker(ll, { icon: shipIcon(v), zIndexOffset: 500 }).addTo(map).bindTooltip(tip); targets[v.vessel] = ll; }
     else { vesselMk[v.vessel].setIcon(shipIcon(v)); vesselMk[v.vessel].setTooltipContent(tip); targets[v.vessel] = ll; }
+    const tr0 = (trail[v.vessel] ||= { pts: [], line: L.polyline([], { color: VCOL[v.mode] || "#0b1b33", weight: 1.5, opacity: .55 }).addTo(map) });
+    const lastP = tr0.pts[tr0.pts.length - 1];
+    if (!lastP || Math.abs(lastP[0] - ll[0]) + Math.abs(lastP[1] - ll[1]) > 0.05) { tr0.pts.push(ll); if (tr0.pts.length > 60) tr0.pts.shift(); tr0.line.setLatLngs(tr0.pts); }
+    tr0.line.setStyle({ color: VCOL[v.mode] || "#0b1b33" });
     const dest = v.mode === "laden" && plantMk[v.destination] ? plantMk[v.destination].getLatLng() : null;
     if (dest) {
-      if (!vesselLine[v.vessel]) vesselLine[v.vessel] = L.polyline([ll, dest], { color: "#0891b2", weight: 2, dashArray: "5 5" }).addTo(map);
+      if (!vesselLine[v.vessel]) vesselLine[v.vessel] = L.polyline([ll, dest], { color: "#0369a1", weight: 1.5, dashArray: "4 5" }).addTo(map);
       else vesselLine[v.vessel].setLatLngs([vesselMk[v.vessel].getLatLng(), dest]);
     } else if (vesselLine[v.vessel]) { map.removeLayer(vesselLine[v.vessel]); delete vesselLine[v.vessel]; }
   }
@@ -383,10 +527,11 @@ function drawWorld(w) {
   $("play").disabled = !CAN_SIM; $("reset").disabled = !CAN_SIM;
   const dot = w.pause_reason ? (w.pending.length ? "appr" : w.pause_reason.startsWith("Agents") ? "run" : "pause") : "run";
   $("state").innerHTML = `<span class="dot ${dot}"></span>` + (w.running && !w.pause_reason ? "<b>Clock running.</b> Plants sell cement, silos drain, vessels sail." : `<b>${w.running ? "Clock waiting:" : "Clock stopped:"}</b> ${esc(w.pause_reason || "")}`);
-  drawPlants(w.plants, w.storm_routes || []); drawVessels(w.vessels);
+  lastWorld = w; drawPlants(w.plants, w.storm_routes || []); drawVessels(w.vessels); drawOps(w);
+  factoryMk.setPopupContent(factoryPopup(w)); alarmToast(w.alarms || []);
   const ap = $("approvals"); ap.style.display = w.pending.length ? "block" : "none";
-  $("decs").innerHTML = w.pending.map((d) => `<div class="dec"><div class="t">${esc(d.action)} <b style="color:#5b21b6">${esc(d.priority)}</b><small>${esc(d.expected_impact)}</small></div>
-    <button class="ok" data-id="${d.id}" ${CAN_APPROVE ? "" : "disabled title='Your role cannot sign'"}>Approve</button><button class="no" data-id="${d.id}" ${CAN_APPROVE ? "" : "disabled"}>Reject</button></div>`).join("");
+  $("decs").innerHTML = w.pending.map((d) => `<div class="dec"><div class="t">${esc(d.action)} <b style="color:#5b21b6">${esc(d.priority)}</b>${d.late ? ` <b style="color:#b91c1c">${tr("Late: mitigation required")} (${Math.round(-d.slack_hours)} h)</b>` : ""}<small>${esc(d.expected_impact)}</small></div>
+    <button class="ok" data-id="${d.id}" ${CAN_APPROVE ? "" : "disabled title='Your role cannot sign'"}>${tr("Approve")}</button><button class="no" data-id="${d.id}" ${CAN_APPROVE ? "" : "disabled"}>${tr("Reject")}</button></div>`).join("");
   $("log").innerHTML = w.log.slice(0, 5).map((e) => `<div class="${e.kind}"><span>${esc(e.clock)}</span><b>${esc(e.text)}</b></div>`).join("") || '<div><span></span>The story log fills as the clock runs.</div>';
 }
 function stepper(run, world) {
@@ -400,8 +545,11 @@ function stepper(run, world) {
 }
 $("decs").addEventListener("click", async (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
+  const ok = b.classList.contains("ok");
+  const note = ok ? "" : (prompt(tr("Reason for rejection (required):")) || "").trim();
+  if (!ok && note.length < 3) return;  // the backend refuses a rejection without a reason
   b.disabled = true;
-  await post(`/decisions/${b.dataset.id}/${b.classList.contains("ok") ? "approve" : "reject"}`, { role: ROLE });
+  await post(`/decisions/${b.dataset.id}/${ok ? "approve" : "reject"}`, { role: ROLE, note });
 });
 $("play").onclick = async () => { const w = await fetch(ORCH + "/world").then((r) => r.json()); await post(w.running ? "/world/pause" : "/world/play"); };
 $("speed").onchange = (e) => post("/world/speed", { speed: +e.target.value });
@@ -419,6 +567,7 @@ renderer.domElement.addEventListener("click", (ev) => {
   let o = hit.object; while (o && !o.userData.robot && o.userData.name !== "Human approver") o = o.parent;
   if (o) show(o.userData.robot || o.userData.name);
 });
+$("aiview").onclick = () => { const on = $("main").classList.toggle("ai"); $("aiview").textContent = tr(on ? "AI view: hide agents" : "AI view: show agents"); setTimeout(() => { fit3d(); map.invalidateSize(); }, 50); };
 $("closeP").onclick = () => ($("panel").style.display = "none");
 function show(name) {
   const r = robots[name], a = r?.info || {}, [concept, text] = LEARN[name];
@@ -451,9 +600,15 @@ function tick() {
   requestAnimationFrame(tick);
 }
 tick();
-// the panes get their size after layout and change when Box 8 appears: follow them
+// the panes get their size after layout and change when the Approval box appears: follow them
 function fit3d() { if (!W() || !H()) return; camera.aspect = W() / H(); camera.updateProjectionMatrix(); renderer.setSize(W(), H()); labels.setSize(W(), H()); }
 new ResizeObserver(fit3d).observe(stage);
+if (LANG === "id") {  // translate the static labels once
+  for (const el of document.querySelectorAll("#legend2 span, .cap, #approvals .h, #bar .k, #bar button")) {
+    const raw = el.textContent.replace(/^[◆■●]\s*/, ""), pre = el.textContent.slice(0, el.textContent.length - raw.length);
+    if (ID[raw]) el.textContent = pre + ID[raw];
+  }
+}
 new ResizeObserver(() => map.invalidateSize()).observe($("map"));
 fit3d();
 </script>

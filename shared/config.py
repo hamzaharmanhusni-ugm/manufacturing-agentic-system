@@ -9,6 +9,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STORES = ROOT / "data" / "stores"
+
+# Local secrets from .env (CLAUDE_API_KEY, CLAUDE_MODEL, TELEGRAM_TOKEN, TELEGRAM_USERID); real env vars win.
+_env = ROOT / ".env"
+if _env.exists():
+    for _line in _env.read_text(encoding="utf-8").splitlines():
+        if "=" in _line and not _line.lstrip().startswith("#"):
+            _k, _v = _line.split("=", 1)
+            if _v.strip():
+                os.environ.setdefault(_k.strip(), _v.strip())
+CLAUDE_MODEL = os.getenv("CLAUDE_MODEL") or "claude-haiku-5-5"
 SEED = 42
 
 SERVICES = {
@@ -64,3 +74,8 @@ LOW_STOCK_PCT = 0.25     # proposal: low stock event below 25 %
 DEAD_STOCK_PCT = 0.08    # dead stock share of silo capacity (assumption)
 WAVE_LIMIT_M = 2.5       # sailing not advised above this wave height (assumption)
 FAILURE_RISK_WARN = 0.30 # Weibull 14-day failure risk warning threshold (assumption)
+FAILURE_RISK_BLOCK = 0.50  # above this the vessel should dock for maintenance, not sail (assumption)
+SLACK_WARN_H = 24          # arrival less than a day before stock-out is flagged (assumption)
+# Illustrative economics (assumptions, not company data): charter + fuel per vessel-day, contribution margin per ton
+VOYAGE_COST_RP_PER_DAY = 150_000_000
+MARGIN_RP_PER_TON = 250_000

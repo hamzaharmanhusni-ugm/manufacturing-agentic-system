@@ -15,6 +15,7 @@ from data.generate import generate_shipping  # noqa: E402
 from shared.config import FAILURE_RISK_WARN, LOAD_PORT, OTHER_PORTS, PLANTS, WAVE_LIMIT_M  # noqa: E402
 from shared.stores import Collection  # noqa: E402
 from shared.geo import haversine_nm, sea_distance_nm  # noqa: E402
+from shared.marine import departure_windows, voyage_window  # noqa: E402
 from shared.ml_models import EtaModel, WeibullMaintenance, dbscan_status, geofence_status  # noqa: E402
 from shared.security import setup  # noqa: E402
 
@@ -40,16 +41,34 @@ LP = (LOAD_PORT["lat"], LOAD_PORT["lon"])
 PLANT_XY = {p["id"]: (p["lat"], p["lon"]) for p in PLANTS}
 
 
+INJECTED = set()   # routes where a simulation storm was injected; these keep the synthetic value
+WEATHER = {"source": "synthetic weather store", "routes": {}}
+
+
 def route_wave():
+    """Highest wave per route during the voyage window. Live Open-Meteo forecast when reachable, synthetic otherwise;
+    an injected simulation storm always wins so the scenarios stay reproducible."""
     out = {}
     for wp in weather_c.find():
         if wp["route"] in PLANT_XY:
             out[wp["route"]] = max(out.get(wp["route"], 0), max(f["waveHeightM"] for f in wp["forecast"]))
+    windows = {}
+    for pid in PLANT_XY:
+        w = None if pid in INJECTED else voyage_window(pid)
+        if w:
+            out[pid] = w["max_wave_m"]
+            windows[pid] = w
+    WEATHER.update(source=(next(iter(windows.values()))["source"] + f", fetched {next(iter(windows.values()))['fetched']}") if windows
+                   else "synthetic weather store (live forecast unavailable)", routes=windows)
     return out
 
 
+PING_REF = {"t": None}  # newest ping in the fleet = "now" of the simulated AIS feed
+
+
 def ping_age_h(doc):
-    return (datetime.now() - datetime.fromisoformat(doc["position"]["lastPingAt"])).total_seconds() / 3600
+    ref = PING_REF["t"] or datetime.now()
+    return max(0.0, (ref - datetime.fromisoformat(doc["position"]["lastPingAt"])).total_seconds() / 3600)
 
 
 def availability_h(doc):
@@ -74,6 +93,7 @@ def availability_h(doc):
 def fleet_view(internal=False):
     waves = route_wave()
     docs = vessels_c.find()
+    PING_REF["t"] = max(datetime.fromisoformat(d["position"]["lastPingAt"]) for d in docs) if docs else None
     month = datetime.now().month
     voyages = voyages_c.find()
     out = []
@@ -92,6 +112,8 @@ def fleet_view(internal=False):
              "delay_hours": op.get("delayHours", 0), "assigned_plant": op.get("assignedPlant"),
              "wave_m_here": nearest["forecast"][0]["waveHeightM"], "wind_kn_here": nearest["forecast"][0]["windKn"],
              "ping_age_h": round(ping_age_h(d), 2), "evidence": round(max(0.05, 1 - ping_age_h(d) / 24), 3),
+             "data_flags": [f for f, bad in (("stale GPS ping", ping_age_h(d) > 6), ("geofence/DBSCAN status conflict", geo != dbs and op["mode"] != "maintenance"),
+                                            ("failure risk above 30 %", risk > FAILURE_RISK_WARN)) if bad],
              "failure_risk_14d": round(risk, 3), "maintenance": d["maintenance"]["status"],
              "available_in_h": availability_h(d), "eta_hours": None, "eta_range_hours": None}
         if internal:
@@ -170,6 +192,12 @@ def fleet_tracking(_=Depends(require("agents"))):
     for v in free:
         for p in PLANTS:
             mu, sd = next(preds)
+            if v["cargo_ton"] and v["destination"] and v["destination"] != p["id"]:  # cargo already loaded for another plant
+                options[p["id"]].append({"vessel": v["vessel"], "arrival_hours": None, "capacity_ton": v["capacity_ton"], "proven_calls": 0,
+                                         "evidence": v["evidence"], "wave_m": None, "failure_risk": v["failure_risk_14d"],
+                                         "cement_types": v["cement_types"], "in_maintenance": False, "committed": True,
+                                         "committed_to": f"{v['cargo_ton']:,.0f} t already loaded for {v['destination']}"})
+                continue
             options[p["id"]].append({
                 "vessel": v["vessel"], "arrival_hours": round(v["available_in_h"] + mu, 1), "arrival_range_hours": round(sd, 1),
                 "capacity_ton": v["capacity_ton"], "proven_calls": calls.get((v["vessel"], p["id"]), 0),
@@ -188,12 +216,47 @@ def fleet_tracking(_=Depends(require("agents"))):
     log = [f"Read IIoT GPS for {len(fleet)} vessels; geofence + DBSCAN activity detection",
            f"RF ETA for {len(free)} available vessels x {len(PLANTS)} plants (282-voyage model, MAE {eta_model.metrics['mae_hours']} h)",
            f"Weibull failure risk computed; above {int(FAILURE_RISK_WARN * 100)} %: {', '.join(risky) or 'none'}",
-           f"Sailing not advised routes: {', '.join(no_sail) or 'none'}"]
+           f"Sailing not advised routes: {', '.join(no_sail) or 'none'}",
+           f"Marine weather: {WEATHER['source']}"]
     return {"agent": "Fleet Tracking Agent", "enterprise": "shipping", "status": "Completed",
             "inputs": {"vessels": len(fleet), "voyage_history": len(voyages_all), "weather_points": 91},
             "outputs": {"fleet": fleet, "options": options, "sailing_not_advised": no_sail, "high_failure_risk": risky,
-                        "route_wave_m": waves},
+                        "route_wave_m": waves, "weather": WEATHER},
             "log": log, "duration_ms": round((time.perf_counter() - t0) * 1000, 1)}
+
+
+@app.get("/weather/routes", tags=["weather"])
+def weather_routes(_=Depends(require("read:shared"))):
+    """Sea state now on each route (for the map): highest wave during a voyage that leaves now."""
+    waves = route_wave()
+    return {"source": WEATHER["source"], "routes": {pid: {"max_wave_m": round(w, 2),
+            "risk": "not advised" if w > WAVE_LIMIT_M else ("high" if w >= 2.0 else ("medium" if w >= 1.5 else "low"))} for pid, w in waves.items()}}
+
+
+@app.post("/agents/voyage-weather/run", tags=["agents"])
+def voyage_weather(_=Depends(require("agents"))):
+    """Voyage Weather Agent: marine forecast along every route, departure windows and delay tolerance."""
+    t0 = time.perf_counter()
+    route_wave()  # refresh the shared forecast cache and the injected-storm overrides
+    plants, live = {}, 0
+    for p in PLANTS:
+        dw = None if p["id"] in INJECTED else departure_windows(p["id"])
+        if dw:
+            live += 1
+            plants[p["id"]] = dw["windows"]
+        else:  # synthetic store or injected storm: one flat window per 6 h using the route's synthetic wave
+            w = route_wave().get(p["id"], 1.0)
+            transit = sea_distance_nm(LP, PLANT_XY[p["id"]]) / 11
+            plants[p["id"]] = [{"depart_in_h": d, "max_wave_m": round(w, 2), "risk": "not advised" if w > WAVE_LIMIT_M else "low",
+                                "transit_h": round(transit, 1), "arrive_in_h": None if w > WAVE_LIMIT_M else round(d + transit, 1)} for d in range(0, 73, 6)]
+    rough = [pid for pid, ws in plants.items() if ws[0]["risk"] in ("high", "not advised")]
+    return {"agent": "Voyage Weather Agent", "enterprise": "shipping", "status": "Completed",
+            "inputs": {"routes": len(PLANTS), "forecast": WEATHER["source"]},
+            "outputs": {"plants": plants, "source": WEATHER["source"], "rough_now": rough},
+            "log": [f"Marine forecast for {len(PLANTS)} routes ({live} live from Open-Meteo, {len(PLANTS) - live} synthetic or storm-injected)",
+                    "Departure windows every 6 h for 72 h with transit time and wave delay",
+                    f"Rough sea now: {', '.join(rough) or 'none'}"],
+            "duration_ms": round((time.perf_counter() - t0) * 1000, 1)}
 
 
 # ------------------------------------------------------------------ execution + simulation events
@@ -247,12 +310,14 @@ def weather_event(e: Weather, _=Depends(require("simulate"))):
                 f["waveHeightM"] = round(e.wave_m + (f["waveHeightM"] - 1) * 0.1, 2)
                 f["windKn"] = round(f["windKn"] + 18, 1)
     weather_c.save(pts)
+    INJECTED.update(e.plants)
     return {"ok": True, "event": "severe weather", **e.model_dump()}
 
 
 @app.post("/reset", tags=["simulation"])
 def reset(_=Depends(require("simulate"))):
     generate_shipping()
+    INJECTED.clear()
     return {"ok": True}
 
 

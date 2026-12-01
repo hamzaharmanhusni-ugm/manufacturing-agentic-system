@@ -40,10 +40,12 @@ def supply_view():
         avail = float((s.CAPACITY_PER_DAY * s.AVAILABILITY_PCT / 100).sum())
         inflow_ratio = min(1.0, avail / m.DAILY_USE_QTY) if m.DAILY_USE_QTY else 1.0
         net_burn = m.DAILY_USE_QTY * (1 - inflow_ratio) or 1e-9
-        dos = m.ON_HAND_QTY / net_burn if inflow_ratio < 1 else 999
+        on_hand_days = m.ON_HAND_QTY / m.DAILY_USE_QTY if m.DAILY_USE_QTY else 0
+        # days until empty: on-hand alone when inflow does not cover use, otherwise stock is not falling (capped at 90 for display)
+        dos = min(90.0, m.ON_HAND_QTY / net_burn) if inflow_ratio < 1 else 90.0
         out.append({"material_code": m.MATERIAL_CODE, "material": m.MATERIAL_DESC, "on_hand": int(m.ON_HAND_QTY),
                     "daily_use": int(m.DAILY_USE_QTY), "supply_coverage": round(inflow_ratio, 3),
-                    "days_of_supply": round(min(dos, 999), 1), "critical": m.MATERIAL_CODE in CRITICAL,
+                    "on_hand_days": round(on_hand_days, 1), "days_of_supply": round(dos, 1), "critical": m.MATERIAL_CODE in CRITICAL,
                     "risk": "high" if dos < m.SAFETY_DAYS else ("medium" if dos < 3 * m.SAFETY_DAYS else "low")})
     return out
 
