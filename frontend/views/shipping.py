@@ -12,7 +12,7 @@ from i18n import T
 from shared.config import FAILURE_RISK_BLOCK, LOAD_PORT, PLANTS
 
 ui.guard("shipping")
-ui.header("Shipping & Logistics", "Enterprise 2 · separate subsidiary · MongoDB · REST :8002 · shares only GPS, status, ETA and voyage history")
+ui.header("Shipping & Logistics", "Where each vessel is, when it arrives and whether it is fit to sail. Shipment is a separate subsidiary and shares only position, status, arrival times and voyage history")
 
 internal = role() in ("Shipping Manager", "Global Administrator")
 vessels = get("shipping", "/vessels/internal" if internal else "/vessels")
@@ -25,7 +25,9 @@ v["status_l"] = v.status.str.capitalize()
 v["mode_l"] = v["mode"].str.capitalize()
 v["cargo"] = [f"{t:,.0f} t {c}" if t else "-" for t, c in zip(v.cargo_ton.fillna(0), v.cargo_type.fillna(""))]
 v["dest"] = v.destination.fillna("-")
-v["blocked"] = v.failure_risk_14d.gt(FAILURE_RISK_BLOCK).map({True: T("Yes"), False: ""})
+# a vessel already at sea cannot stop mid-voyage: it finishes the trip and docks for maintenance on arrival
+v["blocked"] = [(T("Dock after arrival") if stt == "sailing" else T("Yes")) if r > FAILURE_RISK_BLOCK else ""
+                for r, stt in zip(v.failure_risk_14d.fillna(0), v.status)]
 v["flags"] = v.data_flags.apply(lambda f: ", ".join(T(x)[:1].upper() + T(x)[1:] for x in f) if f else "")
 v["route_weather"] = [f"{wx[d]['max_wave_m']:.1f} m, {T(wx[d]['risk'])}" if d in wx else "-" for d in v.destination]
 tabs = st.tabs(["Fleet Overview", "Live Vessel Tracking", "Vessel Availability", "Voyage History", "ETA Prediction", "Ship Ranking",
@@ -37,15 +39,17 @@ with tabs[0]:
              ("Berthed", int(cnt.get("berthed", 0)), "inside port geofence"), ("Anchored", int(cnt.get("anchored", 0)), "anchorage"),
              ("Maintenance", int(cnt.get("maintenance", 0)), "Port J yard", "warn"), ("Delayed", int((v.delay_hours > 0).sum()), "voyage log", "bad" if (v.delay_hours > 0).any() else "good"),
              ("Fleet capacity", f"{v.capacity_ton.sum():,} t", "19 vessels")])
+    w = {T("Vessel"): 70, T("Status"): 95, T("Mode"): 100, T("Cargo"): 115, T("Destination"): 90, T("Arrives in (h)"): 100, T("Arrival range (± h)"): 125,
+         T("Speed (kn)"): 85, T("Breakdown risk (14 d)"): 145, T("Must dock"): 135, T("Route weather"): 120}
     st.dataframe(charts.table(v, {"vessel": "Vessel", "status_l": "Status", "mode_l": "Mode", "cargo": "Cargo", "dest": "Destination",
-                                  "eta_hours": "ETA (h)", "eta_range_hours": "ETA range (± h)", "speed_kn": "Speed (kn)", "heading_deg": "Heading (°)",
-                                  "failure_risk_14d": "Failure risk 14 d (%)", "blocked": "Blocked (risk > 50 %)", "flags": "Data flags",
-                                  "route_weather": "Route weather", "wave_m_here": "Wave here (m)", "wind_kn_here": "Wind here (kn)",
-                                  "ping_age_h": "GPS age (h)"},
-                              {"failure_risk_14d": "{:.0%}", "heading_deg": "{:.0f}", "ping_age_h": "{:.1f}"}),
-                 hide_index=True, use_container_width=True, height=charts.rows_height(len(v)))
-    st.caption(T("Blocked: Weibull failure risk over the next 14 days above 50 %; the vessel should dock for maintenance instead of sailing. "
-                 "Route weather: highest wave on the route to the destination for a departure now.") + " " + T("Source") + f": {route_wx.get('source', '-')}.")
+                                  "eta_hours": "Arrives in (h)", "eta_range_hours": "Arrival range (± h)", "speed_kn": "Speed (kn)",
+                                  "failure_risk_14d": "Breakdown risk (14 d)", "blocked": "Must dock", "route_weather": "Route weather"},
+                              {"failure_risk_14d": "{:.0%}"}),
+                 hide_index=True, use_container_width=True, height=charts.rows_height(len(v)),
+                 column_config={k: st.column_config.Column(width=px_) for k, px_ in w.items()})
+    st.caption(T("Must dock: chance of an engine breakdown in the next 14 days is above 50 %. A berthed or anchored vessel stays in port for maintenance; "
+                 "a vessel at sea finishes its voyage and docks on arrival. Route weather: highest wave on the route to the destination for a departure now.")
+               + " " + T("Source") + f": {route_wx.get('source', '-')}.")
     if wx:
         ui.section("Route weather", "Highest wave on each route for a departure now")
         rw = pd.DataFrame([{"plant": k, "wave": x["max_wave_m"], "risk": T(x["risk"]).capitalize()} for k, x in wx.items()])
@@ -59,9 +63,9 @@ with tabs[1]:
         fig.add_trace(go.Scattermap(lat=[LOAD_PORT["lat"], p["lat"]], lon=[LOAD_PORT["lon"], p["lon"]], mode="lines", line=dict(width=1, color="#94a3b8"),
                                     hoverinfo="skip", showlegend=False))
     fig.add_trace(go.Scattermap(lat=[p["lat"] for p in PLANTS], lon=[p["lon"] for p in PLANTS], mode="markers+text", text=[p["id"] for p in PLANTS],
-                                textposition="top right", marker=dict(size=10, color="#1e3a8a"), name="Packing plant"))
+                                textposition="top right", marker=dict(size=10, color="#1e3a5f"), name="Packing plant"))
     fig.add_trace(go.Scattermap(lat=[LOAD_PORT["lat"]], lon=[LOAD_PORT["lon"]], mode="markers+text", text=["Load Port"], marker=dict(size=13, color="#dc2626"), name="Load port"))
-    colors = {"sailing": "#0891b2", "anchored": "#d97706", "berthed": "#16a34a", "maintenance": "#64748b"}
+    colors = {"sailing": "#0f766e", "anchored": "#d97706", "berthed": "#16a34a", "maintenance": "#64748b"}
     for stt, grp in v.groupby("status"):
         fig.add_trace(go.Scattermap(lat=grp["lat"], lon=grp["lon"], mode="markers+text", text=grp["vessel"].str.replace("Ship ", ""), textposition="bottom center",
                                     marker=dict(size=11, color=colors.get(stt)), name=stt,
@@ -71,19 +75,21 @@ with tabs[1]:
         tr = pd.DataFrame(get("shipping", f"/vessels/{sel.replace(' ', '%20')}/track") or [])
         fig.add_trace(go.Scattermap(lat=tr.lat, lon=tr.lon, mode="lines+markers", line=dict(color="#7c3aed", width=3), marker=dict(size=4), name=f"{sel} track"))
     fig.update_layout(map=dict(style="carto-positron", center=dict(lat=-4.5, lon=117.5), zoom=3.6), height=560, margin=dict(l=0, r=0, t=0, b=0),
-                      legend=dict(orientation="h", y=0, bgcolor="rgba(255,255,255,0.8)"))
-    st.plotly_chart(fig, use_container_width=True)
+                      legend=dict(orientation="h", y=0, yanchor="bottom", x=0, xanchor="left", bgcolor="rgba(255,255,255,0.8)"))
+    st.plotly_chart(fig, use_container_width=True, theme=None)
     st.caption("Status: geofence rule (proposal) and DBSCAN on GPS pings (course requirement). Positions are simulated IIoT data.")
     st.dataframe(charts.table(v.assign(g=v.status_geofence.str.capitalize(), d=v.status_dbscan.str.capitalize()),
                               {"vessel": "Vessel", "g": "Status (geofence)", "d": "Status (DBSCAN)", "dbscan_cluster_size": "DBSCAN cluster size",
-                               "speed_kn": "Speed (kn)", "ping_age_h": "GPS age (h)"}, {"dbscan_cluster_size": "{:.0f}"}),
+                               "speed_kn": "Speed (kn)", "heading_deg": "Heading (°)", "wave_m_here": "Wave here (m)", "wind_kn_here": "Wind here (kn)",
+                               "ping_age_h": "GPS age (h)", "flags": "Data flags"},
+                              {"dbscan_cluster_size": "{:.0f}", "heading_deg": "{:.0f}", "ping_age_h": "{:.1f}"}),
                  hide_index=True, use_container_width=True, height=charts.rows_height(len(v)))
 
 with tabs[2]:
     av = v[v.available_in_h.notna()].sort_values("available_in_h")
     fig = px.bar(av, x="available_in_h", y="vessel", orientation="h", color="mode", height=380, title="Hours until loaded and ready at load port (route rule Eq. 8)")
-    fig.update_layout(margin=dict(l=10, r=10, t=40, b=10), yaxis={"categoryorder": "total descending"})
-    st.plotly_chart(fig, use_container_width=True)
+    fig.update_layout(yaxis={"categoryorder": "total descending"})
+    charts.show(fig)
     st.caption("Laden vessels and maintenance vessels are not available for a new dispatch.")
 
 with tabs[3]:
@@ -93,11 +99,9 @@ with tabs[3]:
              ("On-time share", f"{voy.onTime.mean():.0%}", "<= 110 % of plan")])
     c1, c2 = st.columns(2)
     fig = px.box(voy, x="toPlant", y="durationHours", height=320, title="Sailing time by destination (hours)")
-    fig.update_layout(margin=dict(l=10, r=10, t=40, b=10))
-    c1.plotly_chart(fig, use_container_width=True)
+    charts.show(fig, c1)
     fig = px.scatter(voy, x="avgWaveM", y="durationHours", color="toPlant", height=320, title="Wave height vs duration")
-    fig.update_layout(margin=dict(l=10, r=10, t=40, b=10))
-    c2.plotly_chart(fig, use_container_width=True)
+    charts.show(fig, c2)
     q = st.text_input("Filter voyages (vessel or plant)")
     show = voy[voy.vesselName.str.contains(q, case=False) | voy.toPlant.str.contains(q, case=False)] if q else voy
     show = show.sort_values("departedAt", ascending=False).assign(dep=lambda x: x.departedAt.str.replace("T", " ").str[:16],
@@ -116,13 +120,12 @@ with tabs[4]:
     fi = pd.DataFrame(eta.get("feature_importance", {}).items(), columns=["feature", "importance"]).sort_values("importance")
     c1, c2 = st.columns(2)
     fig = px.bar(fi, x="importance", y="feature", orientation="h", height=300, title="RF feature importance")
-    fig.update_layout(margin=dict(l=10, r=10, t=40, b=10))
-    c1.plotly_chart(fig, use_container_width=True)
+    charts.show(fig, c1)
     moving = v[v.eta_hours.notna()]
     fig = go.Figure(go.Bar(x=moving.eta_hours, y=moving.vessel, orientation="h", error_x=dict(type="data", array=moving.eta_range_hours.fillna(0)),
-                           marker_color="#0891b2"))
-    fig.update_layout(height=300, title="Predicted ETA with range (sailing vessels)", margin=dict(l=10, r=10, t=40, b=10))
-    c2.plotly_chart(fig, use_container_width=True)
+                           marker_color="#0f766e"))
+    fig.update_layout(height=300, title="Predicted ETA with range (sailing vessels)")
+    charts.show(fig, c2)
 
 with tabs[5]:
     plan = (get("orchestrator", "/runs/latest/plan") or {}).get("plan", [])
@@ -131,9 +134,10 @@ with tabs[5]:
     for p in plan:
         if p.get("ranking"):
             st.markdown(f"**{p['plant_id']}** needs {p['cement_type']} · recommended **{p['vessel']}** (SAW {p['saw_score']})")
-            st.dataframe(pd.DataFrame([{"Vessel": r["vessel"], "SAW": r["saw_score"], "Arrival (h)": r["arrival_hours"], "Capacity (t)": r["capacity_ton"],
-                                        "Proven calls": r["proven_calls"], "Evidence": r["evidence"], "Wave (m)": r["wave_m"],
-                                        "Failure risk 14d": r["failure_risk"]} for r in p["ranking"]]), hide_index=True, use_container_width=True)
+            st.dataframe(charts.table(pd.DataFrame(p["ranking"]), {"vessel": "Vessel", "saw_score": "SAW", "arrival_hours": "Arrival (h)", "capacity_ton": "Capacity (t)",
+                                                                   "proven_calls": "Proven calls", "evidence": "Evidence", "wave_m": "Wave (m)",
+                                                                   "failure_risk": "Failure risk 14 d"}, {"capacity_ton": "{:,.0f}", "failure_risk": "{:.0%}"}),
+                         hide_index=True, use_container_width=True)
 
 with tabs[6]:
     asg = get("shipping", "/assignments") or []
@@ -152,12 +156,11 @@ with tabs[7]:
     mt["maintenance"] = mt.maintenance.str.capitalize()
     if internal:
         mt = pd.concat([mt.drop(columns=["engine"]), pd.json_normalize(v.engine)], axis=1)
-    st.dataframe(mt.sort_values("failure_risk_14d", ascending=False), hide_index=True, use_container_width=True, height=charts.rows_height(len(mt)),
-                 column_config={"vessel": T("Vessel"), "maintenance": T("Maintenance status"),
-                                "failure_risk_14d": st.column_config.ProgressColumn(T("Failure risk 14 d (Weibull)"), format="percent", min_value=0, max_value=1),
-                                "temperatureC": st.column_config.NumberColumn(T("Engine temperature (°C)"), format="%.1f"),
-                                "vibrationMmS": st.column_config.NumberColumn(T("Vibration (mm/s)"), format="%.2f"),
-                                "runningHoursSinceService": st.column_config.NumberColumn(T("Running hours since service"), format="localized")})
+    st.dataframe(charts.table(mt.sort_values("failure_risk_14d", ascending=False),
+                              {"vessel": "Vessel", "maintenance": "Maintenance status", "failure_risk_14d": "Failure risk 14 d (Weibull)",
+                               "temperatureC": "Engine temperature (°C)", "vibrationMmS": "Vibration (mm/s)", "runningHoursSinceService": "Running hours since service"},
+                              {"failure_risk_14d": "{:.0%}", "vibrationMmS": "{:.2f}", "runningHoursSinceService": "{:,.0f}"}),
+                 hide_index=True, use_container_width=True, height=charts.rows_height(len(mt)))
     if not internal:
         st.caption("Engine sensor details are internal to Shipment and not shared with your role.")
 

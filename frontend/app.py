@@ -14,13 +14,9 @@ from i18n import T  # noqa: E402
 from client import get  # noqa: E402
 from shared.rbac import ROLES  # noqa: E402
 
-st.set_page_config(page_title="Cement Dispatch Control", page_icon=":material/local_shipping:", layout="wide")
+st.set_page_config(page_title="Cement Dispatch Control", page_icon=":material/local_shipping:", layout="wide", initial_sidebar_state="expanded")
 st.markdown(ui.CSS, unsafe_allow_html=True)
 charts.register()
-
-with st.sidebar:
-    st.markdown('<div class="brand"><div class="w">CEMENT DISPATCH CONTROL</div>'
-                '<div class="d">Multi-enterprise agentic decision support</div></div>', unsafe_allow_html=True)
 
 pages = {
     T("Global"): [st.Page("views/control_center.py", title=T("Control Center"), icon=":material/assignment:", default=True),
@@ -41,8 +37,6 @@ nav = st.navigation(pages)
 with st.sidebar:
     st.segmented_control(T("Language"), ["English", "Bahasa Indonesia"], key="lang", default="English")
     st.selectbox(T("Signed in as"), list(ROLES), key="role", help="Role simulation: each role sees only what its enterprise policy shares")
-    r = ROLES[st.session_state.role]
-    st.caption(f"{T('Can sign dispatches')}: {T('yes') if r['approve'] else T('no')} · {T('Can run scenarios')}: {T('yes') if r['simulate'] else T('no')}")
     notes = get("orchestrator", "/notifications") or []
     mine = [n for n in notes if st.session_state.role == "Global Administrator" or n["role"] == st.session_state.role]
     with st.popover(f"{T('Notifications')} ({len(mine)})", icon=":material/notifications:", use_container_width=True):
@@ -53,6 +47,5 @@ with st.sidebar:
                         f'<span class="t">{ui.e(n["channel"])} to {ui.e(n["role"])}</span><br>{ui.e(n["text"])}'
                         f'<div class="subtle">{ui.hhmmss(n["ts"])}</div></div>', unsafe_allow_html=True)
     alarms.watch()
-    st.caption(T("Code decides · AI explains · People act"))
 
 nav.run()

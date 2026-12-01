@@ -104,13 +104,23 @@ def chosen_by(x):
     return f"SAW {x.get('saw_score', '-')}" if x.get("saw_score") is not None else "-"
 
 
+def pill(text, tone="idle", title=""):
+    """Dot pill with free text (ui.badge only colours known statuses). tone: ok | wait | fail | appr | run | idle."""
+    t = f' title="{ui.e(title)}"' if title else ""
+    return f'<span class="st s-{tone}"{t}><span class="mk m-{tone}"></span>{ui.e(text)}</span>'
+
+
+def nb(x):
+    """Keep id, number and unit on one line: 'PP C', '-20 h', '1.9 d' never break."""
+    return str(x).replace(" ", "\u00a0")
+
+
 def sensitivity_tag(x):
+    """Only a sensitive ranking earns a mark; a stable one is the normal case and stays quiet."""
     s = x.get("sensitivity") or {}
-    if not s:
+    if not s or s.get("stable"):
         return ""
-    if s.get("stable"):
-        return f'<span class="tag" title="{ui.e(s.get("note", ""))}">{T("Stable")}</span>'
-    return f'<span class="tag" style="color:var(--alarm);border-color:var(--alarm)">{T("Sensitive")}: {ui.e(s.get("note", ""))}</span>'
+    return " " + pill(T("Sensitive"), "wait", s.get("note", ""))
 
 
 def _notes(p):
@@ -150,14 +160,16 @@ def plan_table(plan, comparison=None, acknowledged=False):
         kept = f"{eco['margin_protected_rp'] / 1e6:,.0f}" if eco.get("margin_protected_rp") is not None else "-"
         alts = p.get("alternatives") or []
         alt_txt = ", ".join(alts[:2]) + (f" +{len(alts) - 2}" if len(alts) > 2 else "") if alts else "-"
-        rows.append(f'<tr class="{"chg" if p["plant_id"] in changed else ""}"><td><b>{p["plant_id"]}</b></td><td class="n">{pr["rank"]}</td>'
-                    f'<td class="n">{pr["priority_score"]}</td><td class="n">{pr["stockout_days"]} d</td>'
-                    f'<td style="white-space:nowrap">{prev} <b>{ui.e(v or T("none eligible"))}</b></td><td class="n">{p.get("quantity_ton") or "-"}</td>'
-                    f'<td class="n {"late" if late else ""}" style="white-space:nowrap">{arr_txt}</td>'
-                    f'<td class="n {"late" if late else ""}">{"-" if slack is None else f"{slack:+.0f} h"}</td>'
-                    f'<td class="{"late" if late else ""}" style="white-space:nowrap">{ui.e(chosen_by(p)) if v else "-"}</td>'
+        nw = ' style="white-space:nowrap"'
+        qty = f"{p['quantity_ton']:,}" if p.get("quantity_ton") else "-"
+        rows.append(f'<tr class="{"chg" if p["plant_id"] in changed else ""}"><td{nw}><b>{nb(p["plant_id"])}</b></td><td class="n">{pr["rank"]}</td>'
+                    f'<td class="n">{pr["priority_score"]}</td><td class="n"{nw}>{nb(str(pr["stockout_days"]) + " d")}</td>'
+                    f'<td{nw}>{prev} <b>{nb(ui.e(v or T("none eligible")))}</b></td><td class="n"{nw}>{qty}</td>'
+                    f'<td class="n {"late" if late else ""}"{nw}>{nb(arr_txt)}</td>'
+                    f'<td class="n {"late" if late else ""}"{nw}>{"-" if slack is None else nb(f"{slack:+.0f} h")}</td>'
+                    f'<td class="{"late" if late else ""}"{nw}>{nb(ui.e(chosen_by(p))) if v else "-"}</td>'
                     f'<td class="n">{cost}</td><td class="n">{kept}</td>'
-                    f'<td style="white-space:nowrap" title="{ui.e(", ".join(alts))}">{ui.e(alt_txt)}</td>'
+                    f'<td{nw} title="{ui.e(", ".join(alts))}">{nb(ui.e(alt_txt))}</td>'
                     f'<td class="subtle" style="white-space:nowrap">{_notes(p)}</td></tr>')
     return (f'<div style="overflow-x:auto"><table class="rt"><tr><th>{T("Plant")}</th><th class="n">{T("Rank")}</th><th class="n">{T("Score")}</th>'
             f'<th class="n">{T("Stock-out")}</th><th>{T("Vessel")}</th><th class="n">{T("Qty t")}</th>'
@@ -225,10 +237,10 @@ def render(run, key="dk"):
     with c7:
         text = run.get("narrative") or ""
         # One short line per dispatch; the Narrator's full text stays in the message log and the hover title.
-        parts = [(f'<span class="late">' if is_late(p, p["priority"]["stockout_days"]) else "<span>")
-                 + ui.e(f"{p['vessel']} to {p['plant_id']}: {p['quantity_ton']:,} t, ETA {eta_h(p) / 24:.1f} d"
-                        + (f" (±{p['arrival_range_hours']} h)" if p.get("arrival_range_hours") is not None else "")
-                        + (", " + T("after stock-out") if is_late(p, p["priority"]["stockout_days"]) else "")) + "</span>"
+        # Ink text for every line; a late arrival gets a small red badge instead of a whole red bullet.
+        parts = [ui.e(f"{p['vessel']} to {p['plant_id']}: {p['quantity_ton']:,} t, ETA {eta_h(p) / 24:.1f} d"
+                      + (f" (±{p['arrival_range_hours']} h)" if p.get("arrival_range_hours") is not None else ""))
+                 + (" " + pill(T("Late"), "fail", T("arrives after stock-out")) if is_late(p, p["priority"]["stockout_days"]) else "")
                  for p in run.get("plan", []) if p.get("vessel") and eta_h(p)] if narr and narr.get("status") == "Completed" else []
         src = (narr or {}).get("outputs", {}).get("source", "template")
         st.markdown(_box(len(workers) + 3, "Narrator remarks", "global", narr["status"] if narr else "Idle",
@@ -240,11 +252,14 @@ def render(run, key="dk"):
 def authorisation(run, box_no, key):
     decs = [d for d in (get("orchestrator", "/decisions") or []) if d["run_id"] == run["id"]]
     allowed = can(role(), "approve")
-    pending = sum(d["status"] == "Requires human approval" for d in decs)
+    open_ = [d for d in decs if d["status"] == "Requires human approval"]
+    pending = len(open_)
+    # Only the most urgent open dispatch gets the teal button: one primary action per box.
+    first = min(open_, key=lambda d: PRIO.get(d.get("priority"), 9))["id"] if open_ else None
     with st.container(key=f"auth-{key}-{run['id']}"):
-        st.markdown(f'<div class="auth-h"><span class="bt"><span class="bn">BOX {box_no}</span> {T("Approval box")}</span>'
-                    f'<span class="subtle">{ui.e(role())}{"" if allowed else ", " + T("cannot sign")}'
-                    f'{f" &middot; {pending}/{len(decs)} " + T("pending") if decs else ""}</span></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="auth-h" style="display:block"><div class="bt"><span class="bn">BOX {box_no}</span> {T("Approval")}</div>'
+                    f'<div class="subtle">{ui.e(role())}{"" if allowed else ", " + T("cannot sign")}'
+                    f'{f" &middot; {pending}/{len(decs)} " + T("pending") if decs else ""}</div></div>', unsafe_allow_html=True)
         if run["status"] == "Running":
             st.markdown(f'<div class="subtle">{T("Waiting for the agents to finish.")}</div>', unsafe_allow_html=True)
             return
@@ -252,36 +267,41 @@ def authorisation(run, box_no, key):
             st.markdown(f'<div class="subtle">{T("No dispatch needs a signature for this run.")}</div>', unsafe_allow_html=True)
             return
         for d in decs:  # every plan line has its own decision: list them all
-            decision_row(d, key, allowed)
+            decision_row(d, key, allowed, primary=d["id"] == first)
 
 
-def decision_row(d, key, allowed):
+PRIO = {"High": 0, "Medium": 1, "Low": 2}
+
+
+def decision_row(d, key, allowed, primary=False):
     late = is_late(d)
     eta, slack = eta_h(d), d.get("slack_hours")
     facts = [f"{T(d.get('priority') or '-')} {T('priority')}"]
     if eta:
-        facts.append(f"ETA {eta / 24:.1f} d ({eta:.0f} h)")
+        facts.append(nb(f"ETA {eta / 24:.1f} d ({eta:.0f} h)"))
     if d.get("stockout_days") is not None:
-        facts.append(f"{T('stock-out')} {d['stockout_days']} d")
+        facts.append(f"{T('stock-out')} {nb(str(d['stockout_days']) + ' d')}")
     if slack is not None:
-        facts.append(f'<span class="{"late" if late else ""}">{T("slack")} {slack:+.0f} h</span>')
+        facts.append(f'<span class="{"late" if late else ""}">{T("slack")} {nb(f"{slack:+.0f} h")}</span>')
+    pending = d["status"] == "Requires human approval"
+    mitig = ""
+    if late and pending:  # the mitigation lives here, next to the dispatch it qualifies, before the Approve button
+        opts = (d.get("gap") or {}).get("options") or []
+        mitig = (f'<div style="margin-top:6px">{pill(T("Late"), "fail")} <span class="subtle">'
+                 + (f"{-slack:.0f} h {T('after stock-out')}. " if slack is not None else "") + T("Mitigation") + ":</span>"
+                 + "".join(f'<div style="padding-left:10px">&bull; {ui.e(o)}</div>' for o in opts) + "</div>")
     st.markdown(f'<div class="auth-row"><b>{ui.e(d["action"])}</b>'
                 f'<div class="subtle">{" &middot; ".join(facts)}</div>'
-                f'<div class="subtle">{ui.e(chosen_by(d))}{sensitivity_tag(d)}</div></div>', unsafe_allow_html=True)
-    if d["status"] != "Requires human approval":
+                f'<div class="subtle">{ui.e(chosen_by(d))}{sensitivity_tag(d)}</div>{mitig}</div>', unsafe_allow_html=True)
+    if not pending:
         b, c = st.columns([1, 1.35], vertical_alignment="center")
         b.markdown(ui.stamp(d["status"]), unsafe_allow_html=True)
         who = ", ".join(x for x in (d.get("decided_by"), ui.hhmmss(d.get("decided_at")) if d.get("decided_at") else None) if x)
         c.markdown(f'<div class="subtle">{ui.e(who)}' + (f'<br>{T("Reason")}: {ui.e(d["note"])}' if d.get("note") else "") + "</div>",
                    unsafe_allow_html=True)
         return
-    if late:  # mitigation comes before the Approve button
-        opts = ((d.get("gap") or {}).get("options") or [])
-        st.markdown(f'<div class="notice critical"><span class="t late">{T("Late: mitigation required")}</span>'
-                    + (f' <span class="subtle">({-slack:.0f} h {T("after stock-out")})</span>' if slack is not None else "")
-                    + "".join(f"<br>&bull; {ui.e(o)}" for o in opts) + "</div>", unsafe_allow_html=True)
     b, c = st.columns([1, 1], vertical_alignment="center")
-    if b.button(T("Approve"), key=f"{key}-a-{d['id']}", type="primary", disabled=not allowed, use_container_width=True):
+    if b.button(T("Approve"), key=f"{key}-a-{d['id']}", type="primary" if primary else "secondary", disabled=not allowed, use_container_width=True):
         _decide(d["id"], "approve", "")
     with c.popover(T("Reject"), disabled=not allowed, use_container_width=True):
         with st.form(f"{key}-rf-{d['id']}", border=False):

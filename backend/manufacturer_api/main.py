@@ -295,13 +295,13 @@ def reset(_=Depends(require("simulate"))):
 
 # ------------------------------------------------------------------ live world (simulated clock)
 def daily_rates():
-    """Physical drawdown per plant and cement type (t/day): mean of the last 7 days of sales x demand multiplier."""
+    """Physical drawdown per plant and cement type (t/day): the ML Forecasting Agent's mean P50 demand, the same figure the
+    Stock Monitoring Agent divides by, so 'days left' on the live map equals the agents' days of cover at the start."""
     if STATE.get("rates") is None:
-        s = q("SELECT * FROM sales_history")
-        last = sorted(s.date.unique())[-7:]
-        r = s[s.date.isin(last)].groupby(["plant_id", "cement_type"]).sales_ton.mean().to_dict()
         mult = setting("demand_multiplier_PP F")
-        STATE["rates"] = {k: v * (mult if k[0] == "PP F" else 1.0) for k, v in r.items()}
+        fc_mult = 1 + (mult - 1) / 2  # the forecast already carries half of the PP F surge; the physical world carries all of it
+        STATE["rates"] = {(r["plant_id"], r["cement_type"]): r["daily_demand_p50"] * (mult / fc_mult if r["plant_id"] == "PP F" else 1.0)
+                          for r in snapshot()["series"]}
     return STATE["rates"]
 
 
@@ -309,8 +309,12 @@ def world_state():
     silos = q("SELECT plant_id, cement_type, capacity_ton, dead_stock_ton, level_pct FROM silos")
     meta = q("SELECT plant_id, lat, lon FROM packing_plants").set_index("plant_id")
     rates = daily_rates()
+    inc = q("SELECT plant_id, cement_type, quantity_ton, eta FROM incoming_deliveries")
+    now = datetime.now()
     out = []
     for (pid, ctype), g in silos.groupby(["plant_id", "cement_type"]):
+        mine = inc[(inc.plant_id == pid) & (inc.cement_type == ctype)]
+        etas = [max(0.0, (datetime.fromisoformat(e) - now).total_seconds() / 86400) for e in mine.eta]
         cap = float(g.capacity_ton.sum())
         stock = float((g.level_pct * g.capacity_ton).sum())
         usable = de.usable_stock(g.to_dict("records"))
@@ -318,7 +322,8 @@ def world_state():
         out.append({"plant_id": pid, "cement_type": ctype, "lat": float(meta.loc[pid, "lat"]), "lon": float(meta.loc[pid, "lon"]),
                     "level_pct": round(stock / cap, 4), "usable_ton": round(usable, 1), "capacity_ton": cap,
                     "daily_use_ton": round(rate, 1), "days_left": round(usable / rate, 2) if rate else None,
-                    "low": stock / cap < LOW_STOCK_PCT, "stocked_out": usable <= 0})
+                    "low": stock / cap < LOW_STOCK_PCT, "stocked_out": usable <= 0,
+                    "incoming_ton": round(float(mine.quantity_ton.sum()), 1), "next_arrival_days": round(min(etas), 2) if etas else None})
     return out
 
 

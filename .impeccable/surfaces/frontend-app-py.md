@@ -5,20 +5,20 @@ primary_target: "frontend/app.py"
 related_targets: ["frontend/ui.py","frontend/views/control_center.py","frontend/views/simulation.py"]
 ---
 
-# Surface: Streamlit app (Global Agentic Control Center and all pages)
+# Surface: Streamlit app (all pages), redesign to a modern operations console
 
-Mode: Operate. Audience: lecturers watching a projector demo and planners approving dispatches (equal weight). Language: English.
+Mode: Operate. Audience: lecturers watching a projector demo and head-office planners approving dispatches. Bilingual UI (English, Bahasa Indonesia). Owner chose "Konsol operasi modern" on 1 Dec 2026 and asked that every page be demo-ready (Control Center, Live Operations, Ask the agents, Simulation, KPI first).
 
 ## Direction contract
 
-THESIS: Every orchestration run is a dispatch docket. Each agent fills and signs its own numbered box, the Dispatch Planner writes the plan, the Narrator adds remarks, and a person stamps it. Refuses the KPI-card grid with charts and a status table.
+THESIS: The sea route is the interface. A head office watches its silos and ships on one bright harbour console, and agents surface answers as status cards and alarms. Refuses the printed-manifest density and the generic KPI-card wall.
 
-OWN-WORLD: White ruled form stock on a cool #f3f5f8 ground, navy #0b1b33 ink and sidebar, 1px #c9d2de rules, zero radius on forms, field labels in 11px small caps above values in tabular figures. Blue #1d4ed8 for actions, cyan #0891b2 for live/running, red #b91c1c only for rejection, stock-out and failure. Approval is a ruled stamp. Enterprise identity by a 1px-ruled code chip (MFG, SHP, DST, SUP, GLB).
+OWN-WORLD: Cool concrete ground #eef2f6, white panels with 12px radius and a soft two-layer shadow, deep harbour sidebar #0c2233, ink #0f1b2d. One action colour, harbour teal #0f766e. Status vocabulary shared everywhere as dot pills: safe green #15803d, watch amber #b45309, critical red #dc2626, running sea blue #0369a1, approval violet #6d28d9. Archivo, tabular figures, sentence-case labels.
 
-STORY: The viewer sees an event arrive, watches four agents from two enterprises fill their boxes at the same time, reads the plan and the plain remark, then sees who must sign. Planners act from the same docket.
+STORY: The viewer opens the console, sees which plant is critical and which ship is coming, gets an alarm card with the agents' answer, asks a follow-up in chat, and signs the dispatch.
 
-FIRST VIEWPORT: Control Center = the live docket at full width: header strip (run id, scenario, status, elapsed), Box 1 Event, Boxes 2 to 5 parallel agents in one ruled row, Box 6 dispatch plan table, Box 7 Narrator remarks, Box 8 Authorisation with Approve, isolated Reject. Enterprise ledger strip above the docket. Map, stock and messages follow below.
+FIRST VIEWPORT: Control Center = page head, one KPI band, the two information channels side by side, then the live dispatch run as a header card with agent cards in a grid and the approval panel beside the plan.
 
-FORM: Dispatch Manifest (bills of lading, cargo manifests, dispatch dockets), position 4 on the ordered list, seed key 18fc309b. Raises: changed rows stay lit until acknowledged (gate board); hairline seams and isolated Reject (dev console); states as printed marks, no radius (centre rail); hierarchy by scale contrast (type specimen); the filling box lifts, others dim (streaming wall).
+FORM: Operations console (maritime traffic and plant control rooms), code-led. Signature moment: the approval stamp lands on a signed dispatch; running agent cards pulse once in sea blue.
 
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+FINISH: finish review by reviewer agents and persona agents, then DESIGN.md rewritten from the built world.

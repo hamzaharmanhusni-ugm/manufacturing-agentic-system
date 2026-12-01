@@ -80,7 +80,7 @@ if not run:
 
 # Always say which run is on screen; warn when it is not the scenario currently selected.
 run_label = title_of.get(run.get("scenario")) or run.get("title", "")
-st.markdown(f'<div class="subtle">{T("Displayed run")}: <b>{ui.e(run["id"])}</b> &middot; {ui.e(run_label)} &middot; '
+st.markdown(f'<div class="subtle">{T("Displayed run")}: <b>{ui.e(run_label)}</b> &middot; '
             f'{T("started")} {ui.hhmmss(run.get("started"))}</div>', unsafe_allow_html=True)
 if run.get("scenario") != sel["key"]:
     st.warning(T("The selected scenario has not been run yet. The docket below still shows the previous run. Press Run scenario to replace it."))
@@ -102,7 +102,7 @@ if steps:
         fig = px.timeline(d, x_start="Start", x_end="End", y="Agent", color="Status", height=280,
                           color_discrete_map=charts.PALETTE)
         fig.update_yaxes(autorange="reversed", title=None)
-        st.plotly_chart(charts.apply(fig, height=280), use_container_width=True)
+        charts.show(charts.apply(fig, height=280))
 
 if run["status"] == "Running":
     time.sleep(1.0)

@@ -7,6 +7,8 @@ from client import get
 from i18n import T
 from shared.decision_engine import SHIP_AHP, SHIP_COST, SHIP_WEIGHTS, ahp
 
+ART = __import__("pathlib").Path(__file__).resolve().parents[1] / "static" / "arch"  # illustrations drawn with ChatGPT, checked against the code
+
 ui.header("Architecture", "Every enterprise is an independent environment E_i = (U_i, M_i, D_i, A_i, P_i, G_i)", synthetic=False)
 
 arch = get("orchestrator", "/architecture")
@@ -20,6 +22,8 @@ n_agents = len(agents) or 10
 
 # ------------------------------------------------------------------ layer view
 ui.section("Layer view", T("{n} agents across one orchestrator and four enterprise APIs").format(n=n_agents))
+st.image(str(ART / "architecture.png"), use_container_width=True,
+         caption=T("People use one dashboard. The orchestrator asks the agents inside each enterprise over A2A; every agent reads only its own data."))
 
 
 def layer(title, cells):
@@ -34,24 +38,27 @@ def ag(host):
     return by_host.get(host, [])
 
 
-layer("1. People and channels", [
+details = st.expander(T("The same layers as text"))
+with details:
+  layer("1. People and channels", [
     (T("Head office and enterprise managers"), [T("Streamlit dashboards :3000"), T("Pages and actions filtered by role"), T("Approve, or reject with a reason")]),
     (T("Channel 1: event alarm (push)"), [T("Pop-up in the dashboard"), T("Alert history"), T("Telegram when TELEGRAM_TOKEN is set")]),
     (T("Channel 2: Ask the agents (prompt)"), [T("Question in plain language"), T("Claude Haiku calls the agents as tools")]),
 ])
-layer("2. Global Orchestrator :8000", [(a["name"], [T(a["role"])]) for a in agents if a["host"] == "orchestrator"] or [("Orchestrator", ["-"])])
-layer("3. Enterprise APIs, agents and data stores", [
+  layer("2. Global Orchestrator :8000", [(a["name"], [T(a["role"])]) for a in agents if a["host"] == "orchestrator"] or [("Orchestrator", ["-"])])
+  layer("3. Enterprise APIs, agents and data stores", [
     ("E1 Manufacturer :8001", ag("manufacturer") + ["PostgreSQL"]),
     ("E2 Shipping :8002", ag("shipping") + ["MongoDB", "Open-Meteo Marine API"]),
     ("E3 Distribution :8003", ag("distribution") + ["SQLite", T("prototype extension")]),
     ("E4 Supplier :8004", ag("supplier") + ["PostgreSQL", T("prototype extension")]),
 ])
-st.caption(T("The orchestrator calls each agent over HTTP with an X-API-Key (A2A task call). Each agent reads only its own enterprise "
+  st.caption(T("The orchestrator calls each agent over HTTP with an X-API-Key (A2A task call). Each agent reads only its own enterprise "
              "database. Results return to the Dispatch Planner, the Narrator explains them, and a person approves or rejects; "
              "a rejection starts a replan."))
 
 # ------------------------------------------------------------------ two channels
 ui.section("Two information channels")
+st.image(str(ART / "two-channels.png"), use_container_width=True)
 c1, c2 = st.columns(2)
 with c1.container(border=True):
     st.markdown(f"**{T('1. Event-driven alarm (push)')}**")
@@ -65,6 +72,7 @@ with c2.container(border=True):
 
 # ------------------------------------------------------------------ decision method
 ui.section("Decision method", T("SAW ship ranking with AHP-derived weights; code decides, people approve"))
+st.image(str(ART / "decision-flow.png"), use_container_width=True)
 crit = ["arrival_hours", "capacity_ton", "proven_calls", "evidence", "wave_m"]
 names = [T("Arrival time"), T("Capacity"), T("Proven calls"), T("Evidence"), T("Wave height")]
 st.dataframe(pd.DataFrame([{T("Criterion"): n, T("Type"): T("cost") if k in SHIP_COST else T("benefit"), T("Weight used"): SHIP_WEIGHTS[k]}

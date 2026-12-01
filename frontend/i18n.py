@@ -197,6 +197,63 @@ ID = {
     "LATE": "TERLAMBAT", "Follow-up": "Tindak lanjut", "Displayed run": "Run yang ditampilkan", "started": "dimulai",
     "The selected scenario has not been run yet. The docket below still shows the previous run. Press Run scenario to replace it.":
         "Skenario yang dipilih belum dijalankan. Docket di bawah masih menampilkan run sebelumnya. Tekan Run scenario untuk menggantinya.",
+    # redesign round 2: control center, alarms, alert history, architecture
+    "plant critical": "packing plant kritis", "plants critical": "packing plant kritis", "runs out in": "habis dalam", "days": "hari",
+    "All packing plants have enough stock.": "Stok seluruh packing plant mencukupi.",
+    "dispatch waits for your approval.": "pengiriman menunggu persetujuan Anda.", "dispatches wait for your approval.": "pengiriman menunggu persetujuan Anda.",
+    "No dispatch waits for your approval.": "Tidak ada pengiriman yang menunggu persetujuan Anda.", "To sign": "Perlu disetujui",
+    "dispatch decisions": "keputusan pengiriman", "Plants at risk": "Packing plant berisiko",
+    "stock lasts less than the next delivery": "stok habis sebelum kiriman berikutnya tiba", "behind planned arrival": "melewati jadwal tiba",
+    "Open alarms": "Alarm terbuka", "open alarm": "alarm terbuka", "open alarms": "alarm terbuka", "No open alarm.": "Tidak ada alarm terbuka.",
+    "Enterprises online": "Enterprise aktif", "all systems answering": "seluruh sistem merespons", "check the enterprise systems": "periksa sistem enterprise",
+    "Ask in your own words. Claude calls the agents and answers with their numbers.":
+        "Ajukan pertanyaan dengan kalimat Anda sendiri. Claude memanggil para agent dan menjawab berdasarkan angka dari mereka.",
+    "agents active": "agent aktif", "synced": "tersinkron", "Open dashboard": "Buka dasbor",
+    "the agents already did the work, nobody had to ask": "para agent sudah menyelesaikan analisisnya tanpa perlu diminta",
+    "In-app only": "Hanya di aplikasi", "Telegram + in-app": "Telegram dan aplikasi",
+    "Available vessels found by the Fleet Tracking Agent": "Kapal tersedia yang ditemukan Fleet Tracking Agent",
+    "arrives after stock-out": "tiba setelah stok habis", "Mitigation": "Mitigasi", "voyage cost": "biaya pelayaran", "Approval": "Persetujuan",
+    "alarm(s), last 50 kept": "alarm, 50 terakhir disimpan", "Two kinds": "Dua jenis",
+    "People use one dashboard. The orchestrator asks the agents inside each enterprise over A2A; every agent reads only its own data.":
+        "Pengguna bekerja melalui satu dasbor. Orchestrator menghubungi agent di setiap enterprise melalui A2A; setiap agent hanya membaca datanya sendiri.",
+    "The same layers as text": "Lapisan yang sama dalam bentuk teks",
+    # redesign round 2: KPI and enterprise pages
+    "Forecast error (WAPE)": "Galat prakiraan (WAPE)", "lower is better": "makin rendah makin baik", "Arrival time error": "Selisih waktu tiba",
+    "average miss per voyage": "rata-rata selisih per pelayaran", "Products at stock-out risk": "Produk berisiko kehabisan stok",
+    "under 3 days of cover": "ketahanan stok di bawah 3 hari", "all plants and cement types": "seluruh packing plant dan jenis semen",
+    "synthetic voyages": "pelayaran sintetis", "last run": "run terakhir", "no run yet": "belum ada run", "Plan changes": "Perubahan rencana",
+    "after a disruption": "setelah gangguan", "Dispatch response (minutes)": "Waktu respons dispatch (menit)", "Before AI": "Sebelum AI", "After AI": "Sesudah AI",
+    "On-time delivery is lower after AI because the 78 % before value is an assumed baseline, while the after-AI value is measured on synthetic voyages that include weather and equipment delays.":
+        "Ketepatan waktu pengiriman lebih rendah sesudah AI karena nilai 78 % sebelum AI merupakan asumsi dasar, sedangkan nilai sesudah AI diukur pada pelayaran sintetis yang mencakup keterlambatan akibat cuaca dan peralatan.",
+    "On-time delivery (%)": "Ketepatan waktu pengiriman (%)", "Lowest material coverage (%)": "Cakupan bahan baku terendah (%)", "Run": "Run",
+    "Values after each run, last six runs": "Nilai setelah setiap run, enam run terakhir",
+    "Metrics that stayed at zero are hidden. The table lists every run.": "Metrik yang tetap bernilai nol disembunyikan. Tabel memuat seluruh run.",
+    "Hours until arrival": "Jam hingga tiba",
+    "Silo stock, demand forecast and delivery priority for the nine packing plants": "Stok silo, prakiraan permintaan, dan prioritas pengiriman untuk sembilan packing plant",
+    "level sensors": "sensor level", "Expected daily demand": "Perkiraan permintaan harian", "median forecast, next 14 days": "prakiraan median, 14 hari ke depan",
+    "Low-stock silos": "Silo berstok rendah", "level under 25 %": "level di bawah 25 %",
+    "Which plant to supply first (priority score 1 to 5)": "Packing plant yang dipasok lebih dahulu (skor prioritas 1 sampai 5)",
+    "Priority score (5 = supply first)": "Skor prioritas (5 = dipasok lebih dahulu)", "Days until stock-out": "Hari hingga stok habis",
+    "Expected daily demand (t)": "Perkiraan permintaan harian (t)", "Days of cover vs days until stock-out": "Hari ketahanan stok dibanding hari hingga stok habis",
+    "Red band: stock runs out within 3 days. Hover a point for the plant name.": "Pita merah: stok habis dalam 3 hari. Arahkan kursor ke titik untuk melihat nama packing plant.",
+    "Where each vessel is, when it arrives and whether it is fit to sail. Shipment is a separate subsidiary and shares only position, status, arrival times and voyage history":
+        "Posisi setiap kapal, waktu tibanya, dan kelayakannya untuk berlayar. Shipment merupakan anak perusahaan terpisah dan hanya membagikan posisi, status, waktu tiba, serta riwayat pelayaran",
+    "Dock after arrival": "Sandar setelah tiba", "Arrives in (h)": "Tiba dalam (jam)", "Arrival range (± h)": "Rentang waktu tiba (± jam)",
+    "Breakdown risk (14 d)": "Risiko kerusakan (14 hari)", "Must dock": "Wajib sandar",
+    "Must dock: chance of an engine breakdown in the next 14 days is above 50 %. A berthed or anchored vessel stays in port for maintenance; a vessel at sea finishes its voyage and docks on arrival. Route weather: highest wave on the route to the destination for a departure now.":
+        "Wajib sandar: peluang kerusakan mesin dalam 14 hari ke depan di atas 50 %. Kapal yang sedang sandar atau berlabuh tetap di pelabuhan untuk perawatan; kapal yang sedang berlayar menyelesaikan pelayarannya dan sandar setelah tiba. Cuaca rute: gelombang tertinggi pada rute menuju tujuan untuk keberangkatan saat ini.",
+    "Failure risk 14 d": "Risiko kerusakan 14 hari", "Wave (m)": "Gelombang (m)", "Arrival (h)": "Tiba (jam)", "Capacity (t)": "Kapasitas (t)",
+    "Distributor stock, orders and fill rate per region. Prototype extension beyond the original proposal. Unit: 50 kg bags, 20 bags = 1 t":
+        "Stok distributor, pesanan, dan fill rate per wilayah. Perluasan prototipe di luar proposal awal. Satuan: sak 50 kg, 20 sak = 1 t",
+    "A region is at risk when any one of three rules holds: stock below safety stock, under 3 days of stock, or order fill rate under 50 %. The reason column shows which rule applies.":
+        "Suatu wilayah dinyatakan berisiko apabila salah satu dari tiga aturan terpenuhi: stok di bawah stok pengaman, stok kurang dari 3 hari, atau fill rate pesanan di bawah 50 %. Kolom alasan menunjukkan aturan yang berlaku.",
+    "per day": "per hari", "reason per region in the table": "alasan per wilayah tercantum di tabel", "below safety stock": "di bawah stok pengaman",
+    "at risk because of": "berisiko karena", "unfulfilled": "belum terpenuhi",
+    "Raw material stock, supplier reliability and purchase orders. Prototype extension beyond the original proposal":
+        "Stok bahan baku, keandalan pemasok, dan pesanan pembelian. Perluasan prototipe di luar proposal awal",
+    "single source": "pemasok tunggal",
+    "Single source: only one supplier delivers this material, so any disruption at that supplier stops supply. The supplier itself can still be running normally.":
+        "Pemasok tunggal: hanya satu pemasok yang mengirim bahan ini, sehingga gangguan pada pemasok tersebut menghentikan pasokan. Pemasok itu sendiri dapat tetap beroperasi normal.",
 }
 
 

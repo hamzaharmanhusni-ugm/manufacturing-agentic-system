@@ -33,12 +33,20 @@ Status per 1 Desember 2026. Tanda `[x]` berarti selesai dan sudah diuji, `[ ]` b
 - [x] Governance: API key disamarkan, aturan persetujuan
 - [x] Bahasa Indonesia lengkap untuk teks baru
 
+## Fase 2b. Redesign konsol operasi modern (keputusan owner 1 Desember 2026)
+- [x] Gaya baru diterapkan global: panel putih membulat, sidebar biru laut, aksi teal, pil status
+- [x] Audit panel persona (pemilik, manajer silo, lima CEO, dosen)
+- [ ] Audit reviewer desain (AI slop, kemudahan dibaca)
+- [ ] Satu putaran perbaikan dari kedua audit
+- [ ] Gambar arsitektur baru dari ChatGPT di halaman Arsitektur (10 agent termasuk Voyage Weather, dua jalur informasi, Claude Haiku, Open-Meteo); bagian lain yang butuh gambar juga dibuat dengan ChatGPT
+- [ ] Tangkapan layar ulang semua halaman, lalu PPT v3 dibangun ulang
+
 ## Fase 3. Verifikasi alur
 - [x] Jalankan ulang stack dengan backend baru
-- [ ] Uji alur alarm: silo kritis, agent menghitung, pop-up, persetujuan, kapal berangkat, silo terisi
+- [x] Uji alur alarm: silo kritis, agent menghitung, pop-up, persetujuan, kapal berangkat, silo terisi
 - [x] Uji alur penolakan: alasan wajib, rencana ulang muncul
 - [x] Uji chat: jawaban sama dengan rencana dispatch
-- [ ] Smoke test semua endpoint dan tangkapan layar setiap halaman (EN dan ID)
+- [x] Smoke test semua endpoint dan tangkapan layar setiap halaman (EN dan ID)
 
 ## Fase 4. Presentasi (PPT v3)
 - [ ] Alur cerita: masalah, konsep agentic, arsitektur, 10 agent, dua jalur informasi, keputusan, hasil, penutup
@@ -65,11 +73,14 @@ Setiap anggota juga membaca ringkasan metode milik anggota lain, karena pertanya
 
 ## Fase 6. Dokumen dan penyerahan
 - [ ] Perbarui laporan Word (fitur baru, metode keputusan) dan folder Penjelasan Agentic
-- [ ] Commit dan push ke GitHub (`main` dan `docs`), `.env` tidak ikut
+- [ ] Commit dan push ke GitHub (`main` dan `docs`), `.env` tidak ikut (titik simpan Fase 1 sampai 3 sudah di-push: 16db3e6)
 - [ ] Susun ulang ZIP pengumpulan dan salin ke folder Tugas Agentic
 
 ## Fase 7. Video pengantar sistem (motion video)
-- [ ] Kaji daftar skill video Claude (awesome-claude-video-skills) dan pilih gaya serta alat terbaik
+- [x] Kaji daftar skill video Claude (awesome-claude-video-skills) dan pilih gaya serta alat terbaik
+  - Keputusan: HyperFrames (HTML + GSAP, render deterministik), karena sudah terpasang dan sudah teruji pada alur konten Aijen bersama ElevenLabs. Alternatif yang dikaji: Remotion (React, perlu build), explainroo (TTS lokal Kokoro, bukan suara kloning).
+  - Gaya: product explainer dengan tangkapan layar asli, diagram beranimasi, kinetic text; visual mendarat tepat pada kata kunci narasi; caption per kata dari transkrip ElevenLabs.
+  - Suara: "Hamzah Aijen (PVC)", model eleven_v4, stability 0,35, style 0,45, speed 1,0. Kuota terbatas: satu versi uji dulu.
 - [ ] Naskah video pengantar 60 sampai 90 detik: masalah, sistem agentic, dua jalur informasi, hasil
 - [ ] Sulih suara ElevenLabs dengan suara kloning profesional milik sendiri (kunci dari folder Konten Aijen, tidak dicetak, tidak di-commit)
 - [ ] Storyboard, animasi, dan cuplikan layar aplikasi terbaru

@@ -23,9 +23,30 @@ st.markdown("""<style>
 .chat-empty {text-align:center; padding:56px 12px 18px;}
 .chat-empty h3 {margin:0 0 6px; font-size:1.35rem;}
 .chat-empty p {color:#5b6b80; margin:0; font-size:.9rem;}
-.sess-h {font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; color:#5b6b80; margin:14px 0 6px;}
+.sess-h {font-size:.8rem; font-weight:600; color:#5b6b80; margin:14px 0 6px;}
 .sess-none {font-size:.82rem; color:#8a97a8; padding:6px 2px;}
+/* session list: quiet rows, left-aligned text */
+[class*="st-key-open-"] .stButton button {color:#334155; padding:4px 8px;}
+[class*="st-key-open-"] .stButton button:hover {background:#f1f5f9; color:#0f766e;}
+[class*="st-key-open-"] .stButton button > div {justify-content:flex-start; width:100%;}
+[class*="st-key-open-"] .stButton button p {white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:left;}
+[class*="st-key-del-"] .stButton button {color:#94a3b8; padding:4px;}
+[class*="st-key-del-"] .stButton button:hover {color:#dc2626;}
+/* example questions: quiet suggestion chips */
+[class*="st-key-ex-"] .stButton button {background:#f8fafc !important; border:1px solid #e2e8f0 !important; color:#334155 !important;
+  border-radius:12px !important; font-weight:400; box-shadow:none; padding:8px 16px; min-height:0;}
+[class*="st-key-ex-"] .stButton button > div, [class*="st-key-ex-"] .stButton button > div > span {justify-content:flex-start; width:100%; text-align:left;}
+[class*="st-key-ex-"] .stButton button p {text-align:left; font-size:.88rem; white-space:normal; overflow:visible;}
+[class*="st-key-ex-"] .stButton button:hover {border-color:#0f766e !important; color:#0f766e !important; background:#f0fdfa !important;}
+[class*="st-key-ex-"] [data-testid="stIconMaterial"] {color:#0f766e;}
+/* chat avatars: teal agent, neutral user */
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid^="stChatMessageAvatar"] {background:#0f766e !important; border-radius:8px;}
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid^="stChatMessageAvatar"] span {color:#fff !important;}
+[data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) [data-testid^="stChatMessageAvatar"] {background:#e2e8f0 !important; border-radius:8px;}
+[data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) [data-testid^="stChatMessageAvatar"] span {color:#475569 !important;}
 </style>""", unsafe_allow_html=True)
+NEW = "__new__"  # "New chat" pressed: keep the empty canvas across reruns instead of falling back to the latest session
+AVATAR = {"assistant": ":material/support_agent:", "user": ":material/person:"}
 
 
 def load():
@@ -45,7 +66,9 @@ ui.header("Ask the agents", "Ask in your own words. Claude calls the enterprise 
 all_sessions = load()
 mine = all_sessions.setdefault(role(), {})
 cur = st.session_state.get("chat_id")
-if cur not in mine:
+if cur == NEW:
+    cur = None
+elif cur not in mine:
     cur = max(mine, key=lambda k: mine[k]["updated"]) if mine else None
 
 side, main = st.columns([1, 3.4], gap="large")
@@ -53,7 +76,6 @@ with side:
     with st.container(border=True):
         if st.button(T("New chat"), icon=":material/add_comment:", use_container_width=True, type="primary"):
             cur = None  # empty canvas; the session is created on the first question
-            st.session_state.pop("chat_id", None)
         st.markdown(f'<div class="sess-h">{T("Chat sessions")}</div>', unsafe_allow_html=True)
         if not mine:
             st.markdown(f'<div class="sess-none">{T("No chats yet. Your questions are saved here.")}</div>', unsafe_allow_html=True)
@@ -61,15 +83,16 @@ with side:
             c1, c2 = st.columns([6, 1], vertical_alignment="center", gap="small")
             t = mine[sid]["title"]
             label = t[:34] + ("…" if len(t) > 34 else "")
-            if c1.button(label, key=f"open-{sid}", use_container_width=True, icon=":material/chat_bubble:",
-                         type="primary" if sid == cur else "tertiary"):
+            if c1.button(label, key=f"open-{sid}", use_container_width=True, icon=":material/chat_bubble:", type="tertiary"):
                 cur = sid
             if c2.button("", key=f"del-{sid}", icon=":material/delete:", help=T("Delete this chat"), type="tertiary"):
                 mine.pop(sid)
                 save(all_sessions)
                 st.session_state.pop("chat_id", None)
                 st.rerun()
-st.session_state["chat_id"] = cur
+st.session_state["chat_id"] = cur or NEW
+if cur:  # the open session: subtle teal tint, not a second solid button
+    st.markdown(f'<style>.st-key-open-{cur} .stButton button {{background:#f0fdfa; color:#0f766e; font-weight:600;}}</style>', unsafe_allow_html=True)
 
 with main:
     sess = mine.get(cur) if cur else None
@@ -84,7 +107,7 @@ with main:
                     st.session_state["pending_q"] = ex
                     st.rerun()
         for h in (sess or {}).get("messages", []):
-            with st.chat_message(h["role"]):
+            with st.chat_message(h["role"], avatar=AVATAR.get(h["role"])):
                 st.markdown(h["text"])
                 if h.get("trace"):
                     with st.expander(f"{T('Agents consulted')} ({len(h['trace'])}) · {h['source']}"):
@@ -104,9 +127,9 @@ if q:
     history = [{"role": m["role"], "content": m["text"]} for m in sess["messages"]]
     sess["messages"].append({"role": "user", "text": q})
     with box:
-        with st.chat_message("user"):
+        with st.chat_message("user", avatar=AVATAR["user"]):
             st.markdown(q)
-        with st.chat_message("assistant"):
+        with st.chat_message("assistant", avatar=AVATAR["assistant"]):
             with st.spinner(T("The agents are working...")):
                 try:
                     ans = post("orchestrator", "/ask", {"question": q, "role": role(), "history": history})

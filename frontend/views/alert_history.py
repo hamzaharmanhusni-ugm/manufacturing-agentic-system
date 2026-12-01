@@ -3,6 +3,7 @@ Append-only audit trail: nothing here can be cleared from the dashboard."""
 import streamlit as st
 
 import alarms
+import docket
 import ui
 from i18n import T
 from client import get
@@ -11,11 +12,9 @@ ui.header("Alert history", "Every alarm pushed by the agents, newest first. Alar
 data = get("orchestrator", "/alarms") or {}
 rows = data.get("alarms", [])
 decs = {d["id"]: d for d in (get("orchestrator", "/decisions") or [])}
-c1, c2 = st.columns(2, vertical_alignment="center")
-c1.markdown(ui.badge(T("Low stock at a packing plant = ships found + distance + gap")), unsafe_allow_html=True)
-c2.markdown(ui.badge(T("Disruption (storm, delay, supplier) = replan")), unsafe_allow_html=True)
-st.caption(f"Channel: {'Telegram + in-app' if data.get('telegram') else 'in-app only (set TELEGRAM_TOKEN and TELEGRAM_USERID in .env to push to Telegram)'} · "
-           f"{len(rows)} alarm(s), last 50 kept · " + T("audit trail, append-only"))
+st.markdown(f'<div class="subtle" style="margin-bottom:10px">{alarms.channel_pill(data)} &nbsp;{len(rows)} {T("alarm(s), last 50 kept")} &middot; '
+            f'{T("audit trail, append-only")}<br>{T("Two kinds")}: {T("Low stock at a packing plant = ships found + distance + gap")} &middot; '
+            f'{T("Disruption (storm, delay, supplier) = replan")}</div>', unsafe_allow_html=True)
 if not rows:
     st.info(T("No alarms yet. Try Live Operations 3D (Reset story, Play) or Simulation Center, scenario 2 Low stock at PP C."))
 
@@ -27,7 +26,8 @@ def follow_up(a):
     d = decs.get(a.get("decision_id"))
     if not d:
         return T("No dispatch decision linked") if not a.get("decision_id") else f"{a['decision_id']}: {T('decision not found')}"
-    parts = [f"{d['id']}: <b>{T(STATUS.get(d['status'], d['status']))}</b>"]
+    st_badge = docket.pill(T("Pending"), "appr") if d["status"] in STATUS else ui.badge(d["status"])
+    parts = [f"{d['id']} {st_badge}"]
     if d.get("decided_by"):
         parts.append(f"{T('by')} {ui.e(d['decided_by'])}")
     if d.get("decided_at"):
@@ -42,8 +42,8 @@ for a in rows:
     status = T(STATUS.get(d.get("status"), d.get("status") or "No decision"))
     late = alarms.rec_late(a.get("recommendation"))
     ack = (T("acknowledged") + (f" {ui.hhmmss(a['acknowledged_at'])}" if a.get("acknowledged_at") else "")) if a["acknowledged"] else ""
-    with st.expander(f"{'🔴' if a['severity'] == 'critical' else '🟠'}  {a.get('clock') or ui.hhmmss(a['ts'])} · {a['title']}"
-                     + (f"  ·  {T('LATE')}" if late else "") + f"  ·  {status}" + (f"  ·  {ack}" if ack else ""), expanded=False):
+    with st.expander(f"{a.get('clock') or ui.hhmmss(a['ts'])} · {a['title']}"
+                     + (f"  ·  {T('LATE')}" if late else "") + f"  ·  {status}" + (f"  ·  {ack}" if ack else ""), expanded=False, icon=":material/notifications_active:"):
         st.markdown(f'<div class="notice info"><span class="t">{T("Follow-up")}</span><br>{follow_up(a)}'
                     + (f'<br>{T("Acknowledged")} {ui.hhmmss(a["acknowledged_at"])}' if a.get("acknowledged_at") else "") + "</div>",
                     unsafe_allow_html=True)

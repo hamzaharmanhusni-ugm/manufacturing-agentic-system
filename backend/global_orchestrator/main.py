@@ -1136,8 +1136,10 @@ def fastest_days(plant_id):
 
 def silo_status(pl):
     lead = fastest_days(pl["plant_id"]) + 1  # one day of reserve on top of the fastest possible delivery
+    covered = pl.get("next_arrival_days") is not None and pl["next_arrival_days"] < (pl["days_left"] or 0)
     if pl["low"] or pl["days_left"] < lead:
-        return "critical"
+        # a loaded vessel already on its way that arrives before the silo runs dry turns critical into watch
+        return "watch" if covered else "critical"
     return "watch" if pl["days_left"] < lead + 2 else "safe"
 
 
@@ -1211,10 +1213,23 @@ class Speed(BaseModel):
     speed: float = 1.0
 
 
+_world_sync = {"t": 0.0}
+
+
 @app.get("/world")
 def world():
     if not WORLD.get("plants"):
         world_reset()
+    elif not WORLD["running"] and time.time() - _world_sync["t"] > 5:
+        # clock stopped: a scenario may have changed the silos, so read them again (the clock refreshes them on every tick)
+        try:
+            WORLD["plants"] = call("manufacturer", "GET", "/world/state")
+            for pl in WORLD["plants"]:
+                pl["status"] = silo_status(pl)
+                pl["lead_days"] = round(fastest_days(pl["plant_id"]) + 1, 1)
+            _world_sync["t"] = time.time()
+        except Exception:  # noqa: BLE001
+            pass
     pend = [{k: d.get(k) for k in ("id", "action", "priority", "expected_impact", "vessel", "plant_id", "eta_h", "slack_hours", "late")} for d in DECISIONS.values()
             if d["status"] == "Requires human approval"]
     return {"clock": clock_label(), "t": round(WORLD["t"], 2), "running": WORLD["running"], "speed": WORLD["speed"],

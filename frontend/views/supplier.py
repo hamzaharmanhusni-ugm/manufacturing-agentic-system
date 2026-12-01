@@ -10,7 +10,7 @@ from client import get
 from i18n import T
 
 ui.guard("supplier")
-ui.header("Supplier & Procurement", "Enterprise 4 · prototype extension (not in the original proposal) · PostgreSQL from ERP CSV export · REST :8004")
+ui.header("Supplier & Procurement", "Raw material stock, supplier reliability and purchase orders. Prototype extension beyond the original proposal")
 
 mats = get("supplier", "/materials")
 if not ui.check(mats):
@@ -22,13 +22,16 @@ m["suppliers"] = m.material_code.map(n_sup).fillna(0).astype(int)
 m["single"] = m.suppliers.le(1).map({True: T("Yes"), False: ""})
 # ponytail: the API caps days of supply at 90 when supplier inflow covers daily use (stock is not falling)
 m["dos_l"] = [T("90+ days") if d >= 90 else f"{d:.1f}" for d in m.days_of_supply]
-m["risk_l"] = m.risk.map(T).str.capitalize()
+SINGLE = " · " + T("single source")
+m["risk_l"] = m.risk.map(T).str.capitalize() + m.suppliers.le(1).map({True: SINGLE, False: ""})
 m["crit_l"] = m.critical.map({True: T("Yes"), False: ""})
 mat_name = dict(zip(m.material_code, m.material))
 s["material"] = s.MATERIAL_CODE.map(mat_name).fillna(s.MATERIAL_CODE)
-s["risk_l"] = s.RISK_FLAG.map(T).str.capitalize()
+s["single"] = s.MATERIAL_CODE.map(n_sup).le(1).map({True: T("Yes"), False: ""}) if len(s) else ""
+s["risk_l"] = s.RISK_FLAG.map(T).str.capitalize() + s.single.eq(T("Yes")).map({True: SINGLE, False: ""})
 SUP_COLS = {"SUPPLIER_ID": "Supplier ID", "SUPPLIER_NAME": "Supplier", "material": "Material", "CAPACITY_PER_DAY": "Capacity per day",
-            "AVAILABILITY_PCT": "Availability (%)", "OTIF_PCT": "OTIF (%)", "LEAD_TIME_DAYS": "Lead time (days)", "risk_l": "Risk flag"}
+            "AVAILABILITY_PCT": "Availability (%)", "OTIF_PCT": "OTIF (%)", "LEAD_TIME_DAYS": "Lead time (days)", "single": "Single supplier", "risk_l": "Risk flag"}
+WIDE = {T("Material"): st.column_config.Column(width=190), T("Risk flag"): st.column_config.Column(width=170), T("Risk"): st.column_config.Column(width=150)}
 COVER_NOTE = T("Coverage = available supplier capacity / daily use, capped at 100 %. Days of supply shows 90+ when supplier inflow covers daily use, "
                "because stock is then not falling; on-hand days counts stock alone without new deliveries.")
 tabs = st.tabs(["Supplier Overview", "Raw Material Inventory", "Procurement Orders", "Supplier Performance", "Supply Availability", "Procurement Risk", "Agents"])
@@ -39,19 +42,21 @@ with tabs[0]:
               "bad" if (s.RISK_FLAG == "disrupted").any() else "good"), ("Lowest coverage", f"{m.supply_coverage.min():.0%}", "supply vs daily use",
               "bad" if m.supply_coverage.min() < 0.9 else "good")])
     st.dataframe(charts.table(s, SUP_COLS, {"CAPACITY_PER_DAY": "{:,.0f}", "AVAILABILITY_PCT": "{:.0f}", "OTIF_PCT": "{:.1f}", "LEAD_TIME_DAYS": "{:.0f}"}),
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, use_container_width=True, column_config=WIDE)
+    st.caption(T("Single source: only one supplier delivers this material, so any disruption at that supplier stops supply. "
+                 "The supplier itself can still be running normally."))
 
 with tabs[1]:
-    fig = px.bar(m, x="material", y="on_hand_days", height=330, title=T("On-hand stock in days of use (no new deliveries)"), color_discrete_sequence=["#0891b2"],
+    fig = px.bar(m, x="material", y="on_hand_days", height=330, title=T("On-hand stock in days of use (no new deliveries)"), color_discrete_sequence=["#0f766e"],
                  text="on_hand_days", labels={"on_hand_days": T("Days"), "material": T("Material")})
     fig.update_traces(texttemplate="%{text:.1f}", textposition="outside")
-    fig.update_layout(margin=dict(l=10, r=10, t=40, b=10), xaxis_title=None)
-    st.plotly_chart(fig, use_container_width=True)
+    fig.update_layout(xaxis_title=None)
+    charts.show(fig)
     st.dataframe(charts.table(m, {"material_code": "Code", "material": "Material", "on_hand": "On hand", "daily_use": "Daily use",
                                   "on_hand_days": "On-hand days", "supply_coverage": "Supply coverage", "dos_l": "Days of supply",
                                   "suppliers": "Suppliers", "single": "Single supplier", "crit_l": "Critical for production", "risk_l": "Risk"},
                               {"on_hand": "{:,.0f}", "daily_use": "{:,.0f}", "supply_coverage": "{:.0%}", "suppliers": "{:.0f}"}),
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, use_container_width=True, column_config=WIDE)
     st.caption(COVER_NOTE)
 
 with tabs[2]:
@@ -70,15 +75,14 @@ with tabs[3]:
                      title="Supplier performance: OTIF vs lead time", hover_name="SUPPLIER_NAME",
                      labels={"LEAD_TIME_DAYS": T("Lead time (days)"), "OTIF_PCT": T("OTIF (%)"), "material": T("Material"), "CAPACITY_PER_DAY": T("Capacity per day")})
     fig.update_traces(textposition="top center", textfont_size=10)
-    fig.update_layout(margin=dict(l=10, r=10, t=40, b=10))
-    st.plotly_chart(fig, use_container_width=True)
+    charts.show(fig)
 
 with tabs[4]:
     fig = px.bar(m, x="material", y="supply_coverage", height=320, title="Supply coverage (available supplier capacity / daily use)",
                  color="supply_coverage", color_continuous_scale=["#dc2626", "#d97706", "#16a34a"], range_color=[0, 1.2])
     fig.add_hline(y=0.9, line_dash="dash", line_color="#dc2626", annotation_text="0.9 alert")
-    fig.update_layout(margin=dict(l=10, r=10, t=40, b=10), coloraxis_showscale=False, yaxis_tickformat=".0%", xaxis_title=None, yaxis_title=T("Supply coverage"))
-    st.plotly_chart(fig, use_container_width=True)
+    fig.update_layout(coloraxis_showscale=False, yaxis_tickformat=".0%", xaxis_title=None, yaxis_title=T("Supply coverage"))
+    charts.show(fig)
     st.caption(COVER_NOTE)
 
 with tabs[5]:

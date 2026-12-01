@@ -117,6 +117,72 @@
   #log div span { color:var(--ink3); }
   #log .event b, #log .disruption b { color:var(--wait); } #log .stockout b { color:var(--alarm); } #log .arrive b { color:var(--live); } #log .depart b { color:var(--act); }
   #err { position:absolute; inset:0; display:none; align-items:center; justify-content:center; font-size:14px; color:var(--alarm); background:rgba(255,255,255,.9); }
+  /* harbour console skin (same tokens as frontend/ui.py) */
+  :root { --ink:#0f1b2d; --ink2:#475569; --ink3:#64748b; --rule:#e2e8f0; --rule2:#eef2f6; --ground:#eef2f6; --act:#0f766e;
+          --live:#0369a1; --livef:#0284c7; --appr:#6d28d9; --alarm:#dc2626; --wait:#b45309;
+          --sh: 0 1px 2px rgba(15,27,45,.06), 0 4px 14px rgba(15,27,45,.05); }
+  #app { gap:12px; }
+  button { border-radius:8px; }
+  #bar { background:#0c2233; border-radius:12px; padding:10px 14px; }
+  #bar .k { color:#8fb3c9; letter-spacing:.06em; }
+  #bar button { border:1px solid rgba(255,255,255,.28); border-radius:8px; }
+  #bar button:hover { border-color:#5eead4; }
+  #bar button.primary { background:var(--act); border-color:var(--act); }
+  #bar select { background:#123349; border:1px solid rgba(255,255,255,.28); border-radius:8px; }
+  #state { color:#cde3ee; }
+  #state .dot { border-radius:50%; }
+  #approvals { border:0; background:#fff; border-radius:12px; box-shadow:var(--sh); padding:10px 14px; }
+  #approvals .h { letter-spacing:.06em; }
+  .dec { border-top:1px solid var(--rule); }
+  .dec .ok { background:var(--act); border-color:var(--act); border-radius:8px; }
+  .dec .no { border:1px solid #cbd5e1; border-radius:8px; }
+  .dec .no:hover { border-color:var(--act); color:var(--act); }
+  .pane { border:0; border-radius:12px; box-shadow:var(--sh); }
+  .pane .cap { background:rgba(12,34,51,.86); border-radius:0 0 8px 0; letter-spacing:.06em; }
+  #legend2 { border-top:1px solid var(--rule); }
+  #ops .kp div { border:1px solid var(--rule); border-radius:8px; }
+  #ops .it { border-left:0; box-shadow:inset 3px 0 0 var(--c); border-radius:8px; }
+  #panel { border:0; border-radius:12px; box-shadow:0 6px 24px rgba(15,27,45,.18); }
+  #steps { border:0; border-radius:12px; overflow:hidden; box-shadow:var(--sh); }
+  #steps div.on { background:#0c2233; }
+  #log { border:0; border-radius:12px; box-shadow:var(--sh); }
+  #atoast { border:1px solid #fecaca; border-radius:12px; box-shadow:0 6px 24px rgba(15,27,45,.18); }
+  .leaflet-tooltip { border-radius:6px; }
+  .lp { background:var(--act); border-radius:4px; }
+  .fac { border-color:#0c2233; }
+  /* round 2: sentence-case labels, status dot pills, one primary action */
+  #bar .k { text-transform:none; letter-spacing:0; font-size:11.5px; font-weight:600; }
+  #approvals .h { display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; letter-spacing:0; color:var(--ink); margin-bottom:6px; }
+  #approvals .h small { font-weight:500; color:var(--ink3); font-size:12px; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--c, #64748b); flex:none; }
+  .dec .t b.pr { color:var(--appr); font-weight:650; }
+  .dec .t b.late { color:var(--alarm); font-weight:650; }
+  .dec:not(:first-child) .ok { background:#fff; color:var(--act); border-color:#cbd5e1; }
+  .dec:not(:first-child) .ok:hover { border-color:var(--act); }
+  .dec:first-child .ok:not(:disabled):hover { background:#115e59; border-color:#115e59; }
+  .dec .no { margin-left:4px; }
+  .pane .cap { font-size:11.5px; font-weight:600; letter-spacing:0; padding:4px 10px; }
+  .lbl small, .zone, .scr .tt, #panel .k { text-transform:none; letter-spacing:0; }
+  .lbl small { font-size:9.5px; }
+  .zone { border-radius:6px; font-weight:700; }
+  .scr { border-radius:8px; }
+  .lbl { border-radius:6px; }
+  #steps div b { letter-spacing:0; font-size:11px; }
+  #ops h5 { font:700 12.5px Archivo, "Segoe UI", sans-serif; letter-spacing:0; color:var(--ink); margin:4px 0 8px; }
+  #ops .kp div { color:var(--ink3); font-size:11.5px; }
+  #ops .kp b { color:var(--ink); }
+  #ops .it { box-shadow:none; border:1px solid var(--rule); background:#fff; padding:8px 10px; }
+  #ops .it:hover { border-color:#99d5cf; }
+  #ops .it .hd { display:flex; align-items:center; gap:8px; }
+  .pill { display:inline-flex; align-items:center; gap:5px; padding:1px 8px; border-radius:999px; font:600 11px Archivo, "Segoe UI", sans-serif;
+          color:var(--c); background:color-mix(in srgb, var(--c) 10%, #fff); border:1px solid color-mix(in srgb, var(--c) 28%, #fff); vertical-align:2px; }
+  .pill::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--c); }
+  .rec { display:flex; align-items:center; gap:6px; margin-top:5px; font:500 11.5px Archivo, "Segoe UI", sans-serif; color:var(--ink2); min-width:0; }
+  .rec span:not(.dot) { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rec b { color:var(--ink); font-weight:650; }
+  #legend2 span { font-size:11px; }
+  #map .leaflet-top.leaflet-left { top:30px; }  /* zoom buttons sit under the pane caption */
+  .pinlbl.fac-l { position:absolute; bottom:calc(100% + 4px); left:18px; transform:translateX(-50%); margin:0; font-size:10.5px; }  /* above the factory icon, clear of ships at the berth and of PP A / PP B */
 </style>
 </head>
 <body>
@@ -131,21 +197,21 @@
     <button id="screens">Screens off</button>
     <button id="reset">Reset story</button>
   </div>
-  <div id="approvals"><div class="h">APPROVAL BOX · THE CLOCK WAITS FOR YOUR SIGNATURE</div><div id="decs"></div></div>
+  <div id="approvals"><div class="h"><span class="dot" style="--c:#6d28d9"></span><span id="apTitle">Waiting for your approval</span><small id="apSub">The clock stays paused until you sign</small></div><div id="decs"></div></div>
   <div id="main">
-    <div class="pane" id="office"><div class="cap">AGENT OFFICE · WHO IS THINKING</div><div id="stage"></div>
+    <div class="pane" id="office"><div class="cap">Agent office: who is thinking</div><div id="stage"></div>
       <div id="panel"><button class="x" id="closeP" aria-label="Close">×</button><div id="pBody"></div></div>
       <div id="hint">Drag to rotate · scroll to zoom · click a robot to learn what it does</div><div id="err"></div></div>
-    <div class="pane"><div class="cap">THE REAL WORLD · SILOS AND VESSELS</div><div id="map"></div><div id="atoast"></div>
+    <div class="pane"><div class="cap">Real world: silos and vessels</div><div id="map"></div><div id="atoast"></div>
       <div id="legend2">
         <span style="color:#b45309;border-color:#fcd34d;background:#fffbeb">◆ Loading / unloading</span>
         <span style="color:#0369a1;border-color:#7dd3fc;background:#f0f9ff">◆ Laden, to packing plant</span>
         <span style="color:#475569;border-color:#cbd5e1;background:#f8fafc">◆ Empty, back to factory</span>
         <span style="color:#0b1b33;border-color:#94a3b8;background:#fff">◆ Anchored / queue</span>
         <span style="color:#0b1b33;border-color:#0b1b33;background:#fff">■ Factory main silos</span>
-        <span style="color:#0f766e;border-color:#5eead4;background:#f0fdfa">● Plant safe</span>
+        <span style="color:#15803d;border-color:#86efac;background:#f0fdf4">● Plant safe</span>
         <span style="color:#b45309;border-color:#fcd34d;background:#fffbeb">● Watch</span>
-        <span style="color:#b91c1c;border-color:#fca5a5;background:#fef2f2">● Critical: stock lasts less than delivery time</span>
+        <span style="color:#dc2626;border-color:#fca5a5;background:#fef2f2">● Critical: stock lasts less than delivery time</span>
         <span style="color:#0369a1;border-color:#7dd3fc;background:#fff">━ Route, calm sea</span>
         <span style="color:#c2410c;border-color:#fdba74;background:#fff">━ Route, waves 1.5 to 2.5 m</span>
         <span style="color:#b91c1c;border-color:#fca5a5;background:#fff">┅ Route closed, waves above 2.5 m</span>
@@ -154,13 +220,13 @@
   </div>
   <div id="bottom">
     <div id="steps">
-      <div data-i="0"><b>1 EVENT</b>A sensor or a service reports</div>
-      <div data-i="1"><b>2 PLAN</b>Orchestrator assigns</div>
-      <div data-i="2"><b>3 WORK</b>Agents in parallel</div>
-      <div data-i="3"><b>4 DECIDE</b>Code ranks ships</div>
-      <div data-i="4"><b>5 EXPLAIN</b>AI explains</div>
-      <div data-i="5"><b>6 ACT</b>A person signs</div>
-      <div data-i="6"><b>7 WORLD</b>Ships sail, silos refill</div>
+      <div data-i="0"><b>1 Event</b>A sensor or a service reports</div>
+      <div data-i="1"><b>2 Plan</b>Orchestrator assigns</div>
+      <div data-i="2"><b>3 Work</b>Agents in parallel</div>
+      <div data-i="3"><b>4 Decide</b>Code ranks ships</div>
+      <div data-i="4"><b>5 Explain</b>AI explains</div>
+      <div data-i="5"><b>6 Act</b>A person signs</div>
+      <div data-i="6"><b>7 World</b>Ships sail, silos refill</div>
     </div>
     <div id="log"></div>
   </div>
@@ -173,19 +239,19 @@ import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 
 const ORCH = "__ORCH__", ROLE = "__ROLE__", CAN_APPROVE = __CAN_APPROVE__, CAN_SIM = __CAN_SIM__, LANG = "__LANG__";
-const ID = { "FACTORY": "PABRIK", "Safe": "Aman", "Watch": "Waspada", "Critical": "Kritis", "days left": "hari tersisa", "days left at today's use": "hari tersisa (laju pemakaian hari ini)", "stock lasts": "stok cukup",
-  "days, a new delivery needs": "hari, pengiriman baru butuh", "Order now.": "Kirim sekarang.", "days. Plan a delivery soon.": "hari. Segera rencanakan pengiriman.",
-  "All silos have enough stock.": "Semua silo cukup stok.", "Agents recommend": "Rekomendasi agent", "Waiting for approval in the Approval box above.": "Menunggu persetujuan di kotak persetujuan di atas.",
-  "OPERATIONS NOW": "OPERASI SAAT INI", "plants": "plant", "ships sailing": "kapal berlayar", "critical": "kritis", "NEEDS ATTENTION": "PERLU PERHATIAN",
-  "All plants are safe.": "Semua plant aman.", "FACTORY MAIN SILOS": "SILO UTAMA PABRIK", "No vessel heading here yet": "Belum ada kapal menuju plant ini",
+const ID = { "Safe": "Aman", "Watch": "Waspada", "Critical": "Kritis", "days left": "hari tersisa", "days left at today's use": "hari tersisa pada laju penggunaan hari ini",
+  "A delivery takes": "Pengiriman memerlukan", "days. Order now.": "hari. Kirim sekarang.", "Plan a delivery soon.": "Segera rencanakan pengiriman.", "A loaded vessel arrives in": "Kapal bermuatan tiba dalam", "days.": "hari.",
+  "All silos have enough stock.": "Semua silo cukup stok.", "recommended, awaiting approval": "direkomendasikan, menunggu persetujuan",
+  "Operations now": "Operasi saat ini", "plants": "plant", "ships sailing": "kapal berlayar", "critical": "kritis", "Needs attention": "Perlu perhatian",
+  "All plants are safe.": "Semua plant aman.", "Factory (load port)": "Pabrik (pelabuhan muat)", "No vessel heading here yet": "Belum ada kapal menuju plant ini",
   "Packing plant silos · delivery lead time": "Silo packing plant · waktu kirim", "days (loading + fastest sailing + 1 day reserve)": "hari (muat + pelayaran tercepat + cadangan 1 hari)",
   "AI view: show agents": "Tampilan AI: tampilkan agent", "AI view: hide agents": "Tampilan AI: sembunyikan agent",
   "Loading / unloading": "Muat / bongkar", "Laden, to packing plant": "Bermuatan, ke packing plant", "Empty, back to factory": "Kosong, kembali ke pabrik",
   "Anchored / queue": "Berlabuh / antre", "Route, calm sea": "Rute, laut tenang", "Route, waves 1.5 to 2.5 m": "Rute, ombak 1,5 sampai 2,5 m",
   "Route closed, waves above 2.5 m": "Rute ditutup, ombak di atas 2,5 m", "Factory main silos": "Silo utama pabrik", "Plant safe": "Plant aman", "Critical: stock lasts less than delivery time": "Kritis: stok habis sebelum kiriman tiba",
   "Simulated clock": "Jam simulasi", "Speed": "Kecepatan", "Play": "Jalankan", "Pause": "Jeda", "Reset story": "Ulang cerita", "Screens off": "Layar mati", "Screens on": "Layar hidup",
-  "THE REAL WORLD · SILOS AND VESSELS": "DUNIA NYATA · SILO DAN KAPAL", "AGENT OFFICE · WHO IS THINKING": "KANTOR AGENT · SIAPA SEDANG BERPIKIR",
-  "APPROVAL BOX · THE CLOCK WAITS FOR YOUR SIGNATURE": "KOTAK PERSETUJUAN · JAM MENUNGGU TANDA TANGAN ANDA", "Late: mitigation required": "Terlambat: mitigasi wajib", "Reason for rejection (required):": "Alasan penolakan (wajib):",
+  "Real world: silos and vessels": "Dunia nyata: silo dan kapal", "Agent office: who is thinking": "Kantor agent: siapa yang sedang bekerja",
+  "Waiting for your approval": "Menunggu persetujuan Anda", "The clock stays paused until you sign": "Jam simulasi berhenti sampai Anda menandatangani", "Late: mitigation required": "Terlambat: mitigasi wajib", "Reason for rejection (required):": "Alasan penolakan (wajib):",
   "Approve": "Setujui", "Reject": "Tolak" };
 const tr = (t) => (LANG === "id" && ID[t]) || t;
 const ENT = { manufacturer: ["MFG", 0x1d4ed8], shipping: ["SHP", 0x0e7490], distribution: ["DST", 0x92400e], supplier: ["SUP", 0x5b21b6], orchestrator: ["GLB", 0x0b1b33] };
@@ -375,8 +441,8 @@ const SVG = {  // fallbacks when the PNG icons are missing
   plant: '<svg viewBox="0 0 24 24" fill="#fff"><rect x="4" y="6" width="6" height="14" rx="3"/><rect x="13" y="9" width="6" height="11" rx="3"/></svg>',
   factory: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M2 21V10l6 3V10l6 3V4h3v17z"/><rect x="18" y="8" width="3" height="13"/></svg>' };
 const img = (k) => `<img src="${ICON[k]}" onerror="this.outerHTML='${SVG[k].replace(/"/g, "&quot;")}'">`;
-const STATUS = { safe: ["#0f766e", tr("Safe")], watch: ["#d97706", tr("Watch")], critical: ["#b91c1c", tr("Critical")] };
-const factoryMk = L.marker(LP, { icon: L.divIcon({ className: "", html: `<div class="fac">${img("factory")}</div><div class="pinlbl">${tr("FACTORY")}</div>`, iconAnchor: [18, 18] }), zIndexOffset: 400 })
+const STATUS = { safe: ["#15803d", tr("Safe")], watch: ["#b45309", tr("Watch")], critical: ["#dc2626", tr("Critical")] };
+const factoryMk = L.marker(LP, { icon: L.divIcon({ className: "", html: `<div class="fac">${img("factory")}</div><div class="pinlbl fac-l">${tr("Factory (load port)")}</div>`, iconAnchor: [18, 18] }), zIndexOffset: 400 })
   .addTo(map).bindPopup("", { minWidth: 220 });
 function factoryPopup(w) {
   const f = w.factory || { stock: [] }, atPort = (w.vessels || []).filter((v) => ["loading", "anchored"].includes(v.mode));
@@ -393,7 +459,7 @@ function cyl(label, pct, sub, low) {
 const plantMk = {}, plantRoute = {}, vesselMk = {}, vesselLine = {}, plantRows = {}, waveMk = {}, trail = {};
 let lastWorld = null;
 function worst(rows) { return rows.slice().sort((a, b) => ["critical", "watch", "safe"].indexOf(a.status) - ["critical", "watch", "safe"].indexOf(b.status) || a.days_left - b.days_left)[0]; }
-const LBL_LEFT = ["PP A"];  // ponytail: fixed offsets for neighbours that collide at the default zoom
+const LBL_LEFT = ["PP A", "PP C"];  // ponytail: fixed offsets for neighbours that collide at the default zoom
 function plantIcon(rows, flash) {
   const w = worst(rows), st = STATUS[w.status || (w.low ? "critical" : "safe")], nbad = rows.filter((r) => r.status === "critical").length;
   return L.divIcon({ className: "", iconAnchor: [15, 15], popupAnchor: [0, -14],
@@ -403,7 +469,7 @@ function plantPopup(pid) {
   const rows = plantRows[pid] || [], w = worst(rows), st = STATUS[w.status || "safe"];
   const coming = (lastWorld?.vessels || []).filter((v) => v.destination === pid && v.mode === "laden");
   const next = (lastWorld?.vessels || []).filter((v) => v.assigned === pid && v.mode !== "laden");
-  return `<div class="pop"><h4>${pid} <span class="st" style="background:${st[0]}">${st[1]}</span></h4>
+  return `<div class="pop"><h4>${pid} <span class="pill" style="--c:${st[0]}">${st[1]}</span></h4>
     <div class="s">${tr("Packing plant silos · delivery lead time")} ${w.lead_days ?? "-"} ${tr("days (loading + fastest sailing + 1 day reserve)")}</div>
     <div style="font:600 12px sans-serif;margin:4px 0;color:${st[0]}">${verdict(w)}</div>
     <div class="cyls">${rows.map((r) => cyl(r.cement_type, r.level_pct, `${r.days_left ?? "-"} ${tr("days left at today's use")}`, r.status === "critical")).join("")}</div>
@@ -414,13 +480,15 @@ function plantPopup(pid) {
 }
 function verdict(w) {
   if (!w) return "";
-  if (w.status === "critical") return `${w.cement_type}: ${tr("stock lasts")} ${w.days_left} ${tr("days, a new delivery needs")} ${w.lead_days}. ${tr("Order now.")}`;
-  if (w.status === "watch") return `${w.cement_type}: ${tr("stock lasts")} ${w.days_left} ${tr("days. Plan a delivery soon.")}`;
+  const left = `${w.cement_type}: ${w.days_left} ${tr("days left at today's use")}.`;
+  if (w.status === "critical") return `${left} ${tr("A delivery takes")} ${w.lead_days} ${tr("days. Order now.")}`;
+  if (w.status === "watch" && w.next_arrival_days != null && w.next_arrival_days < w.days_left) return `${left} ${tr("A loaded vessel arrives in")} ${w.next_arrival_days} ${tr("days.")}`;
+  if (w.status === "watch") return `${left} ${tr("Plan a delivery soon.")}`;
   return tr("All silos have enough stock.");
 }
 function pendingFor(pid) {
   const d = (lastWorld?.pending || []).find((x) => x.plant_id === pid);
-  return d ? `<div style="margin:4px 0;padding:5px 7px;background:#f5f3ff;border:1px solid #c4b5fd;font:600 11.5px sans-serif">${tr("Agents recommend")}: ${d.action}<br>${tr("Waiting for approval in the Approval box above.")}</div>` : "";
+  return d ? `<div class="rec" title="${esc(d.action)}"><span class="dot" style="--c:#6d28d9"></span><span><b>${esc(d.vessel || d.action)}</b> ${tr("recommended, awaiting approval")}</span></div>` : "";
 }
 function drawOps(w) {  // business-language summary next to the map
   const plants = w.plants || [], by = {};
@@ -429,10 +497,10 @@ function drawOps(w) {  // business-language summary next to the map
     .sort((a, b) => (a.w.status === "critical" ? 0 : 1) - (b.w.status === "critical" ? 0 : 1) || a.w.days_left - b.w.days_left);
   const sailing = (w.vessels || []).filter((v) => v.mode === "laden").length;
   const ncrit = rows.filter((x) => x.w.status === "critical").length;
-  $("ops").innerHTML = `<h5>${tr("OPERATIONS NOW")}</h5><div class="kp"><div><b>${Object.keys(by).length}</b>${tr("plants")}</div><div><b>${sailing}</b>${tr("ships sailing")}</div><div><b style="color:${ncrit ? "#b91c1c" : "#0f766e"}">${ncrit}</b>${tr("critical")}</div></div>
-    <h5>${tr("NEEDS ATTENTION")}</h5>${rows.length ? rows.map((x) => `<div class="it" style="--c:${STATUS[x.w.status][0]}" onclick="plantMk['${x.pid}'] && plantMk['${x.pid}'].openPopup()"><b>${x.pid} · ${STATUS[x.w.status][1]}</b><div class="r">${verdict(x.w)}</div>${pendingFor(x.pid)}</div>`).join("")
+  $("ops").innerHTML = `<h5>${tr("Operations now")}</h5><div class="kp"><div><b>${Object.keys(by).length}</b>${tr("plants")}</div><div><b>${sailing}</b>${tr("ships sailing")}</div><div><b style="color:${ncrit ? "#dc2626" : "#15803d"}">${ncrit}</b>${tr("critical")}</div></div>
+    <h5>${tr("Needs attention")}</h5>${rows.length ? rows.map((x) => `<div class="it" onclick="plantMk['${x.pid}'] && plantMk['${x.pid}'].openPopup()"><div class="hd"><b>${x.pid}</b><span class="pill" style="--c:${STATUS[x.w.status][0]}">${STATUS[x.w.status][1]}</span></div><div class="r">${verdict(x.w)}</div>${pendingFor(x.pid)}</div>`).join("")
       : `<div class="ok">${tr("All plants are safe.")}</div>`}
-    <h5 style="margin-top:10px">${tr("FACTORY MAIN SILOS")}</h5>${((w.factory || {}).stock || []).map((s) => `<div>${s.cement_type}: <b>${Math.round(s.available_ton).toLocaleString()} t</b></div>`).join("")}`;
+    <h5 style="margin-top:12px">${tr("Factory main silos")}</h5>${((w.factory || {}).stock || []).map((s) => `<div>${s.cement_type}: <b>${Math.round(s.available_ton).toLocaleString()} t</b></div>`).join("")}`;
 }
 const prevLevel = {};
 let framed = false;
@@ -477,7 +545,7 @@ function alarmToast(list) {  // push channel: the alarm pops up on the map witho
     if (alarmSeen.has(a.id)) continue;
     alarmSeen.add(a.id);
     if (!alarmPrimed) continue;
-    $("atoast").innerHTML = `<b>ALARM ${a.clock || ""}</b>${a.title}<br><span style="font-weight:500">The agents already found the vessels and distances: see the Approval box above and the Alert history page.</span><br><button onclick="this.parentElement.style.display='none'">OK</button>`;
+    $("atoast").innerHTML = `<b>Alarm ${a.clock || ""}</b>${a.title}<br><span style="font-weight:500">The agents already found the vessels and distances: see the Approval box above and the Alert history page.</span><br><button onclick="this.parentElement.style.display='none'">OK</button>`;
     $("atoast").style.display = "block";
     setTimeout(() => { $("atoast").style.display = "none"; }, 15000);
   }
@@ -530,7 +598,7 @@ function drawWorld(w) {
   lastWorld = w; drawPlants(w.plants, w.storm_routes || []); drawVessels(w.vessels); drawOps(w);
   factoryMk.setPopupContent(factoryPopup(w)); alarmToast(w.alarms || []);
   const ap = $("approvals"); ap.style.display = w.pending.length ? "block" : "none";
-  $("decs").innerHTML = w.pending.map((d) => `<div class="dec"><div class="t">${esc(d.action)} <b style="color:#5b21b6">${esc(d.priority)}</b>${d.late ? ` <b style="color:#b91c1c">${tr("Late: mitigation required")} (${Math.round(-d.slack_hours)} h)</b>` : ""}<small>${esc(d.expected_impact)}</small></div>
+  $("decs").innerHTML = w.pending.map((d) => `<div class="dec"><div class="t">${esc(d.action)} <b class="pr">${esc(d.priority)}</b>${d.late ? ` <b class="late">${tr("Late: mitigation required")} (${Math.round(-d.slack_hours)} h)</b>` : ""}<small>${esc(d.expected_impact)}</small></div>
     <button class="ok" data-id="${d.id}" ${CAN_APPROVE ? "" : "disabled title='Your role cannot sign'"}>${tr("Approve")}</button><button class="no" data-id="${d.id}" ${CAN_APPROVE ? "" : "disabled"}>${tr("Reject")}</button></div>`).join("");
   $("log").innerHTML = w.log.slice(0, 5).map((e) => `<div class="${e.kind}"><span>${esc(e.clock)}</span><b>${esc(e.text)}</b></div>`).join("") || '<div><span></span>The story log fills as the clock runs.</div>';
 }
@@ -604,8 +672,8 @@ tick();
 function fit3d() { if (!W() || !H()) return; camera.aspect = W() / H(); camera.updateProjectionMatrix(); renderer.setSize(W(), H()); labels.setSize(W(), H()); }
 new ResizeObserver(fit3d).observe(stage);
 if (LANG === "id") {  // translate the static labels once
-  for (const el of document.querySelectorAll("#legend2 span, .cap, #approvals .h, #bar .k, #bar button")) {
-    const raw = el.textContent.replace(/^[◆■●]\s*/, ""), pre = el.textContent.slice(0, el.textContent.length - raw.length);
+  for (const el of document.querySelectorAll("#legend2 span, .cap, #apTitle, #apSub, #bar .k, #bar button")) {
+    const raw = el.textContent.replace(/^[◆■●━┅]\s*/, ""), pre = el.textContent.slice(0, el.textContent.length - raw.length);
     if (ID[raw]) el.textContent = pre + ID[raw];
   }
 }
