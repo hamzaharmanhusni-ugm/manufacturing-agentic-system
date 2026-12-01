@@ -27,6 +27,7 @@ video/audio/
 video/build/
 # HyperFrames project: voice and third-party music/SFX stay local, as do render caches
 video/film/assets/audio/
+video/film/assets/char/
 video/film/.hyperframes/
 video/film/renders/
 video/film/node_modules/

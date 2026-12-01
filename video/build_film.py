@@ -75,6 +75,17 @@ def moves(cid, steps):
     return "\n".join(out)
 
 
+def char(cid, name, start, dur, left, top, height, rate=1.0):
+    """Keyed character cutout (WebM with alpha). The wrapper moves; the video carries the timing."""
+    return (f'<div id="{cid}" style="position:absolute;left:{left}px;top:{top}px;height:{height}px;opacity:0">'
+            f'<video id="{cid}-v" class="clip" src="assets/char/char-{name}.webm" data-start="{start}" data-duration="{dur}" '
+            f'data-playback-rate="{rate}" data-track-index="2" muted playsinline style="height:100%;display:block"></video></div>')
+
+
+def enter(sel, tm, dx=80):
+    return f'tl.fromTo("{sel}", {{opacity:0, x:{dx}}}, {{opacity:1, x:0, duration:0.5, ease:"power3.out"}}, {tm});'
+
+
 def show(sel, tm, d=0.35):
     return f'tl.fromTo("{sel}", {{opacity:0, scale:1.06}}, {{opacity:1, scale:1, duration:{d}, ease:"power3.out"}}, {tm});'
 
@@ -87,20 +98,26 @@ S = {}
 
 # 1 Pembuka: the real map, then the critical plant
 S["s1"] = scene("s1", shot("s1", "map.png", ring("s1-r", 700, 655, 36, 36, red=True)) +
-                '<div class="chip" id="s1-chip" style="left:282px;top:104px"><i></i>PP C: stok habis dalam 1,2 hari</div>',
+                '<div class="chip" id="s1-chip" style="left:282px;top:104px"><i></i>PP C: stok habis dalam 1,2 hari</div>' +
+                char("s1-c", "pusing", round(at(1, 13) - 0.2, 2), round(DUR[1] - at(1, 13) + 0.2, 2), 1160, 330, 540),
                 "\n".join([
                            moves("s1-cam", [(0, 0, {"x": 380, "y": 400, "w": 840}),
                                             (0.2, 3.2, {"x": 420, "y": 420, "w": 755}),
                                             (at(1, 9) - 0.1, 1.1, {"x": 478, "y": 540, "w": 480})]),
-                           show("#s1-r", at(1, 11)), show("#s1-chip", at(1, 11) + 0.2)]), 1)
+                           show("#s1-r", at(1, 11)), show("#s1-chip", at(1, 11) + 0.2),
+                           f'tl.to("#s1-vp",{{opacity:0.45,duration:0.4}},{round(at(1, 13) - 0.2, 2)});',
+                           enter("#s1-c", round(at(1, 13) - 0.2, 2))]), 1)
 
 # 2 Masalah: the old way, struck through
 words2 = [("spreadsheet", at(2, 9)), ("telepon", at(2, 10)), ("perkiraan", at(2, 12))]
-body2 = ['<div id="s2-q" style="position:absolute;left:0;right:0;top:250px;text-align:center;font-size:40px;color:#b9cddb;opacity:0">Kapal mana berangkat ke mana?</div>']
-js2 = ['tl.fromTo("#s2-q",{opacity:0,y:16},{opacity:1,y:0,duration:0.5,ease:"power3.out"},0.3);']
+body2 = ['<div id="s2-p" style="position:absolute;left:200px;top:110px;width:640px;height:760px;border-radius:24px;background:#eef2f6;opacity:0"></div>',
+         char("s2-c", "sibuk", 0.1, 5.85, 276, 150, 640, 0.85),
+         '<div id="s2-q" style="position:absolute;left:960px;top:200px;font-size:40px;color:#b9cddb;opacity:0">Kapal mana berangkat ke mana?</div>']
+js2 = ['tl.fromTo("#s2-p",{opacity:0,y:30},{opacity:1,y:0,duration:0.5,ease:"power3.out"},0);', enter("#s2-c", 0.1, -60),
+       'tl.fromTo("#s2-q",{opacity:0,y:16},{opacity:1,y:0,duration:0.5,ease:"power3.out"},0.3);']
 for i, (w, tm) in enumerate(words2):
-    top = 380 + i * 150
-    body2.append(f'<div id="s2-w{i}" style="position:absolute;left:0;right:0;top:{top}px;text-align:center;opacity:0">'
+    top = 320 + i * 150
+    body2.append(f'<div id="s2-w{i}" style="position:absolute;left:960px;top:{top}px;opacity:0">'
                  f'<span style="position:relative;display:inline-block;font-family:Fraunces,serif;font-weight:600;font-size:120px;line-height:1.1">{w}'
                  f'<span id="s2-x{i}" style="position:absolute;left:-12px;right:-12px;top:54%;height:8px;background:#dc2626;border-radius:4px;transform-origin:0 50%"></span></span></div>')
     js2.append(f'tl.fromTo("#s2-w{i}",{{opacity:0,y:30}},{{opacity:1,y:0,duration:0.35,ease:"power3.out"}},{tm});')
@@ -162,7 +179,9 @@ js4 = "\n".join([fade_in("#s4-vp"),
                  f'tl.fromTo("#s4b-vp",{{opacity:0}},{{opacity:1,duration:0.35,ease:"power2.out"}},{t_cut});',
                  moves("s4b-cam", [(0, 0, {"x": 343, "y": 300, "w": 1128}),
                                    (t_cut, 2.2, {"x": 343, "y": 410, "w": 780})]),
-                 show("#s4b-r", at(4, 24))])
+                 show("#s4b-r", at(4, 24)),
+                 enter("#s4-c", round(at(4, 24) - 0.2, 2))])
+body4 += char("s4-c", "ponsel", round(at(4, 24) - 0.2, 2), round(DUR[4] - at(4, 24) + 0.2, 2), 1340, 380, 700)
 S["s4"] = scene("s4", body4, js4, 4)
 
 # 5 Keputusan: plan, narrator, approval
@@ -173,14 +192,24 @@ js5 = "\n".join([fade_in("#s5-vp"),
                                   (at(5, 13) - 0.1, 1.0, {"x": 725, "y": 240, "w": 750})]),
                  show("#s5-r0", at(5, 5)),
                  f'tl.to("#s5-r0",{{opacity:0,duration:0.2}},{at(5, 10) - 0.2});',
-                 show("#s5-r1", at(5, 14)), show("#s5-r2", at(5, 16))])
+                 show("#s5-r1", at(5, 14)), show("#s5-r2", at(5, 16)),
+                 enter("#s5-c", round(at(5, 13) - 0.1, 2))])
+body5 += char("s5-c", "meja", round(at(5, 13) - 0.1, 2), round(DUR[5] - at(5, 13) + 0.1, 2), 1300, 420, 460)
 S["s5"] = scene("s5", body5, js5, 5)
 
 # 6 Jalur 2: the chat
-body6 = shot("s6", "ask.png", ring("s6-r", 683, 533, 310, 22))
-js6 = "\n".join([fade_in("#s6-vp"),
+t6 = round(at(6, 5) - 0.15, 2)
+body6 = (char("s6-c", "berpikir", 0.05, round(t6 + 0.4, 2), 480, 150, 720) +
+         '<div id="s6-b" style="position:absolute;left:820px;top:300px;width:760px;padding:40px 48px;border-radius:28px;background:#fff;'
+         'color:#0c2233;font-family:Fraunces,serif;font-weight:600;font-size:64px;line-height:1.2;opacity:0">'
+         'Silo mana yang paling kritis?</div>' +
+         shot("s6", "ask.png", ring("s6-r", 683, 533, 310, 22)).replace('class="vp"', 'class="vp" style="opacity:0"', 1))
+js6 = "\n".join([enter("#s6-c", 0.05, -60),
+                 'tl.fromTo("#s6-b",{opacity:0,y:20},{opacity:1,y:0,duration:0.45,ease:"power3.out"},0.35);',
+                 f'tl.to(["#s6-c","#s6-b"],{{opacity:0,duration:0.3}},{t6});',
+                 f'tl.fromTo("#s6-vp",{{opacity:0,y:24}},{{opacity:1,y:0,duration:0.45,ease:"power3.out"}},{t6});',
                  moves("s6-cam", [(0, 0, {"x": 600, "y": 160, "w": 900}),
-                                  (0.3, DUR[6] - 0.5, {"x": 640, "y": 200, "w": 840})]),
+                                  (t6, round(DUR[6] - t6 - 0.2, 2), {"x": 640, "y": 200, "w": 840})]),
                  show("#s6-r", at(6, 6))])
 S["s6"] = scene("s6", body6, js6, 6)
 
