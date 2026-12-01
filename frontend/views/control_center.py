@@ -1,14 +1,18 @@
 """A. Global Agentic Control Center: the live dispatch docket first, the ecosystem around it."""
+import json
 import time
+from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+import streamlit.components.v1 as components
 
 import alarms
 import charts
 import docket
+import livemap
 import ui
 from i18n import T
 from client import get, post, role
@@ -18,13 +22,16 @@ from shared.rbac import can
 ui.guard("global")
 ui.header("Global Agentic Control Center", "Four enterprises, ten agents, one dispatch docket. Code decides, AI explains, people act.")
 
-ov = get("orchestrator", "/overview")
+with st.spinner(T("Loading the latest data from the four enterprises...")):
+    ov = get("orchestrator", "/overview")
+    plants = get("manufacturer", "/plants")
+    vessels = get("shipping", "/vessels")
+    alarm_data = get("orchestrator", "/alarms") or {}
+    world_full = get("orchestrator", "/world") or {}
+    world_plants = world_full.get("plants", [])
 if not ui.check(ov):
     st.stop()
 k = ov["kpis"]
-plants = get("manufacturer", "/plants")
-vessels = get("shipping", "/vessels")
-alarm_data = get("orchestrator", "/alarms") or {}
 open_alarms = [x for x in alarm_data.get("alarms", []) if not x["acknowledged"]]
 pend = ov["pending_decisions"]
 n_plants = ov["packing_plants"]
@@ -32,7 +39,6 @@ n_vessels = len(vessels) if isinstance(vessels, list) else 19
 delayed = k.get("vessels_delayed") or 0
 # One rule everywhere (map, Live Operations, this sentence): critical = the stock lasts less than the fastest new delivery
 # (12 h loading + sailing + 1 day reserve). Days left = usable stock / forecast P50 demand.
-world_plants = (get("orchestrator", "/world") or {}).get("plants", [])
 risk = sorted((w["days_left"], w["plant_id"]) for w in world_plants if w.get("status") == "critical" and w.get("days_left") is not None)
 at_risk = list(dict.fromkeys(pid for _, pid in risk))
 
@@ -127,34 +133,15 @@ live_docket()
 
 # Supply chain -------------------------------------------------------------------------------
 ui.section("Supply chain", "packing plant stock and the live fleet")
-SCOL = {0: "#0f766e", 1: "#d97706", 2: "#dc2626"}
-VCOL = {"sailing": "#0284c7", "anchored": "#b45309", "berthed": "#1e3a5f", "maintenance": "#9aa8bb"}
 if ui.check(vessels):
-    v = pd.DataFrame(vessels)
-    wst = {}
-    for pl in (get("orchestrator", "/world") or {}).get("plants", []):
-        rank = {"critical": 2, "watch": 1, "safe": 0}.get(pl.get("status"), 0)
-        wst[pl["plant_id"]] = max(wst.get(pl["plant_id"], 0), rank)
-    fig = go.Figure()
-    for p in PLANTS:  # sea routes factory -> plant
-        fig.add_trace(go.Scattermap(lat=[LOAD_PORT["lat"], p["lat"]], lon=[LOAD_PORT["lon"], p["lon"]], mode="lines",
-                                    line=dict(width=2, color="#38bdf8"), opacity=0.6, hoverinfo="skip", showlegend=False))
-    for stt, grp in v.groupby("status"):
-        fig.add_trace(go.Scattermap(lat=grp["lat"], lon=grp["lon"], mode="markers", showlegend=False, marker=dict(size=9, color=VCOL.get(stt)),
-                                    text=grp["vessel"] + " · " + grp["mode"] + " · ETA " + grp["eta_hours"].astype(str) + " h", hoverinfo="text"))
-    fig.add_trace(go.Scattermap(lat=[p["lat"] for p in PLANTS], lon=[p["lon"] for p in PLANTS], mode="markers+text", text=[p["id"] for p in PLANTS],
-                                textposition="top right", textfont=dict(color="#1e3a5f", size=13), showlegend=False, hoverinfo="text",
-                                marker=dict(size=17, color=[SCOL[wst.get(p["id"], 0)] for p in PLANTS])))
-    fig.add_trace(go.Scattermap(lat=[LOAD_PORT["lat"]], lon=[LOAD_PORT["lon"]], mode="markers+text", text=[T("Factory (load port)")],
-                                textposition="bottom right", textfont=dict(color="#1e3a5f", size=13), showlegend=False, marker=dict(size=20, color="#1e3a5f")))
-    # ponytail: fixed view that fits PP A (105.9 E) to PP I (131.3 E) at dashboard width; recompute if plants move
-    fig.update_layout(map=dict(style="carto-voyager", center=dict(lat=-4.6, lon=118.6), zoom=4.35), height=470, margin=dict(l=0, r=0, t=0, b=0))
-    st.plotly_chart(fig, use_container_width=True, theme=None)  # map: keeps its own zero margins
-    chips = [("#0f766e", "Safe"), ("#d97706", "Watch"), ("#dc2626", "Critical"), ("#1e3a5f", "Factory main silos (load port)")] +             [(c, f"Vessel {k}") for k, c in VCOL.items()]
-    st.markdown('<div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin:-6px 0 14px;font-size:.8rem;color:#3b4a63">'
-                + "".join(f'<span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:{c};margin-right:6px;vertical-align:-1px"></span>{T(t)}</span>'
-                          for c, t in chips)
-                + f'<span style="color:#5b6b80">· {T("Packing plant colour = silo status (stock vs delivery lead time)")}</span></div>', unsafe_allow_html=True)
+    # Same pins, ship icon and colours as Live Operations, as a snapshot of the live world (/world), so both maps read the same.
+    livemap.show(world_full)
+    dot = lambda c, r="50%": f'<span style="display:inline-block;width:10px;height:10px;border-radius:{r};background:{c};margin-right:6px;vertical-align:-1px"></span>'
+    st.markdown('<div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:2px 0 14px;font-size:.8rem;color:#3b4a63">'
+                f'<span><b>{T("Packing plant")}</b> ({T("label = days of stock left")}): {dot("#15803d")}{T("Safe")} {dot("#b45309")}{T("Watch")} {dot("#dc2626")}{T("Critical")}</span>'
+                f'<span>{dot("#0c2233", "2px")}{T("Factory main silos (load port)")}</span>'
+                f'<span>⛴ {T("Vessel, outline = state (blue sailing loaded, grey empty, orange loading, light grey maintenance)")}</span>'
+                f'<span>{T("Dashed blue line = loaded vessel to its packing plant")}</span></div>', unsafe_allow_html=True)
 m1, m2 = st.columns([1.15, 1], gap="large")
 if ui.check(plants):
     with m1:

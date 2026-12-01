@@ -6,6 +6,7 @@ import streamlit as st
 
 import agents_panel
 import charts
+import livemap
 import ui
 from client import get, role
 from i18n import T
@@ -58,25 +59,11 @@ with tabs[0]:
 
 with tabs[1]:
     sel = st.selectbox("Highlight vessel GPS track (last 24 h)", ["none"] + list(v.vessel))
-    fig = go.Figure()
-    for p in PLANTS:
-        fig.add_trace(go.Scattermap(lat=[LOAD_PORT["lat"], p["lat"]], lon=[LOAD_PORT["lon"], p["lon"]], mode="lines", line=dict(width=1, color="#94a3b8"),
-                                    hoverinfo="skip", showlegend=False))
-    fig.add_trace(go.Scattermap(lat=[p["lat"] for p in PLANTS], lon=[p["lon"] for p in PLANTS], mode="markers+text", text=[p["id"] for p in PLANTS],
-                                textposition="top right", marker=dict(size=10, color="#1e3a5f"), name="Packing plant"))
-    fig.add_trace(go.Scattermap(lat=[LOAD_PORT["lat"]], lon=[LOAD_PORT["lon"]], mode="markers+text", text=["Load Port"], marker=dict(size=13, color="#dc2626"), name="Load port"))
-    colors = {"sailing": "#0f766e", "anchored": "#d97706", "berthed": "#16a34a", "maintenance": "#64748b"}
-    for stt, grp in v.groupby("status"):
-        fig.add_trace(go.Scattermap(lat=grp["lat"], lon=grp["lon"], mode="markers+text", text=grp["vessel"].str.replace("Ship ", ""), textposition="bottom center",
-                                    marker=dict(size=11, color=colors.get(stt)), name=stt,
-                                    hovertext=grp["vessel"] + " · " + grp["mode"] + " · " + grp["speed_kn"].astype(str) + " kn · dest " + grp["destination"].astype(str),
-                                    hoverinfo="text"))
+    track = None
     if sel != "none":
         tr = pd.DataFrame(get("shipping", f"/vessels/{sel.replace(' ', '%20')}/track") or [])
-        fig.add_trace(go.Scattermap(lat=tr.lat, lon=tr.lon, mode="lines+markers", line=dict(color="#7c3aed", width=3), marker=dict(size=4), name=f"{sel} track"))
-    fig.update_layout(map=dict(style="carto-positron", center=dict(lat=-4.5, lon=117.5), zoom=3.6), height=560, margin=dict(l=0, r=0, t=0, b=0),
-                      legend=dict(orientation="h", y=0, yanchor="bottom", x=0, xanchor="left", bgcolor="rgba(255,255,255,0.8)"))
-    st.plotly_chart(fig, use_container_width=True, theme=None)
+        track = tr[["lat", "lon"]].values.tolist() if len(tr) else None
+    livemap.show(get("orchestrator", "/world") or {}, height=560, names=True, track=track)
     st.caption("Status: geofence rule (proposal) and DBSCAN on GPS pings (course requirement). Positions are simulated IIoT data.")
     st.dataframe(charts.table(v.assign(g=v.status_geofence.str.capitalize(), d=v.status_dbscan.str.capitalize()),
                               {"vessel": "Vessel", "g": "Status (geofence)", "d": "Status (DBSCAN)", "dbscan_cluster_size": "DBSCAN cluster size",

@@ -255,6 +255,11 @@ ID = {
     "Single source: only one supplier delivers this material, so any disruption at that supplier stops supply. The supplier itself can still be running normally.":
         "Pemasok tunggal: hanya satu pemasok yang mengirim bahan ini, sehingga gangguan pada pemasok tersebut menghentikan pasokan. Pemasok itu sendiri dapat tetap beroperasi normal.",
     "agent": "agent", "agents": "agent", "runs on demand": "berjalan sesuai kebutuhan", "Data quality (GPS evidence)": "Kualitas data (bukti GPS)",
+    "Loading the latest data from the four enterprises...": "Memuat data terbaru dari keempat perusahaan...",
+    # supply chain map (Leaflet, same icons as Live Operations)
+    "days left": "hari tersisa", "d": "h", "label = days of stock left": "label = sisa hari stok",
+    "Vessel, outline = state (blue sailing loaded, grey empty, orange loading, light grey maintenance)": "Kapal, warna garis tepi = keadaan (biru berlayar bermuatan, abu-abu kosong, oranye memuat, abu-abu muda perawatan)",
+    "Dashed blue line = loaded vessel to its packing plant": "Garis biru putus-putus = kapal bermuatan menuju packing plant tujuannya",
 }
 
 

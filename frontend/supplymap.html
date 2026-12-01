@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/app/static/leaflet/leaflet.css">
+<script src="/app/static/leaflet/leaflet.js"></script>
+<style>
+  /* Same pins, ship icon and colours as Live Operations (office3d.html), as a static snapshot of the /world state. */
+  html, body { margin:0; height:100%; background:#fff; font-family:Archivo, system-ui, sans-serif; }
+  #map { position:absolute; inset:0; border-radius:10px; background:#dfe8f1; }
+  .pin { width:30px; height:30px; border-radius:50%; background:#fff; border:3px solid var(--c); box-shadow:0 1px 4px rgba(0,0,0,.35);
+         display:flex; align-items:center; justify-content:center; box-sizing:border-box; }
+  .pin img { width:20px; height:20px; }
+  .lbl { font:700 11px/1.25 Archivo, sans-serif; color:#0c2233; white-space:nowrap; text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff; margin:3px 0 0 -4px; }
+  .lbl span { font-weight:600; color:var(--c); } .lbl.l { text-align:right; transform:translateX(calc(-100% + 24px)); }
+  .lbl i { font:500 10px Archivo, sans-serif; color:#3b4a63; font-style:normal; }
+  .vn { font:700 9.5px Archivo, sans-serif; color:#0369a1; white-space:nowrap; text-shadow:0 0 3px #fff,0 0 3px #fff; margin:-2px 0 0 14px; }
+  .fac { width:36px; height:36px; border-radius:8px; background:#fff; border:3px solid #0c2233; box-shadow:0 1px 4px rgba(0,0,0,.35);
+         display:flex; align-items:center; justify-content:center; box-sizing:border-box; }
+  .fac img { width:26px; height:26px; }
+  .shp { width:24px; height:24px; display:block; }
+  .leaflet-tooltip { font:500 12px Archivo, sans-serif; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<script>
+const W = __WORLD__, T = __TR__, REGION = __REGION__, OPT = __OPT__, LP = [-6.9, 112.05];
+const tr = (s) => T[s] || s;
+const map = L.map("map", { zoomControl: true, scrollWheelZoom: false }).setView([-4.2, 118.2], 5);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors", maxZoom: 9 }).addTo(map);
+const ICON = { ship: "/app/static/icons/ship.png", plant: "/app/static/icons/plant.png", factory: "/app/static/icons/factory.png" };
+const STATUS = { safe: "#15803d", watch: "#b45309", critical: "#dc2626" };
+const ORDER = ["critical", "watch", "safe"];
+const LEFT = ["PP A"];  // ponytail: PP A and PP B sit 1 degree apart; put PP A label on the left
+const VCOL = { laden: "#0369a1", ballast: "#64748b", discharging: "#d97706", loading: "#d97706", anchored: "#0c2233", maintenance: "#94a3b8" };
+
+L.marker(LP, { zIndexOffset: 400, icon: L.divIcon({ className: "", iconAnchor: [18, 18],
+  html: `<div class="fac"><img src="${ICON.factory}"></div><div class="lbl" style="margin-left:-20px">${tr("Factory (load port)")}</div>` }) }).addTo(map);
+
+const by = {};
+for (const p of W.plants || []) (by[p.plant_id] ||= []).push(p);
+const pts = [LP];
+for (const [pid, rows] of Object.entries(by)) {
+  const w = rows.slice().sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.days_left - b.days_left)[0];
+  const c = STATUS[w.status] || STATUS.safe, ll = [w.lat, w.lon];
+  pts.push(ll);
+  L.polyline([LP, ll], { color: "#9aa8bb", weight: 1.5, dashArray: "3 5" }).addTo(map);
+  const tip = rows.map((r) => `${r.cement_type}: ${r.days_left ?? "-"} ${tr("days left")}`).join("<br>");
+  L.marker(ll, { zIndexOffset: 300, icon: L.divIcon({ className: "", iconAnchor: [15, 15],
+    html: `<div class="pin" style="--c:${c}"><img src="${ICON.plant}"></div><div class="lbl ${LEFT.includes(pid) ? "l" : ""}" style="--c:${c}">${pid} <span>${w.days_left ?? "-"} ${tr("d")}</span><br><i>${tr(REGION[pid] || "")}</i></div>` }) })
+    .addTo(map).bindTooltip(`<b>${pid}</b> · ${tr(w.status[0].toUpperCase() + w.status.slice(1))}<br>${tip}`);
+}
+for (const v of W.vessels || []) {
+  const c = VCOL[v.mode] || "#0c2233", moving = v.mode === "laden" || v.mode === "ballast";
+  const dest = v.mode === "laden" && by[v.destination] ? [by[v.destination][0].lat, by[v.destination][0].lon] : null;
+  if (dest) L.polyline([[v.lat, v.lon], dest], { color: "#0369a1", weight: 1.5, dashArray: "4 5" }).addTo(map);
+  L.marker([v.lat, v.lon], { zIndexOffset: 500, icon: L.divIcon({ className: "", iconSize: [24, 24], iconAnchor: [12, 12],
+    html: `<img class="shp" src="${ICON.ship}" style="transform:rotate(${moving ? v.heading - 90 : 0}deg);filter:drop-shadow(0 0 1.6px ${c}) drop-shadow(0 0 1.6px ${c})">${OPT.names ? `<div class="vn">${v.vessel.replace("Ship ", "")}</div>` : ""}` }) })
+    .addTo(map).bindTooltip(`<b>${v.vessel}</b> · ${v.mode}${v.destination ? " → " + v.destination : ""}${v.cargo_ton ? " · " + Math.round(v.cargo_ton).toLocaleString() + " t " + (v.cargo_type || "") : ""}`);
+}
+if (OPT.track && OPT.track.length) { L.polyline(OPT.track, { color: "#7c3aed", weight: 3.5 }).addTo(map); }
+// a map inside a hidden Streamlit tab starts at 0 px: refit whenever its box gets a real size
+let fitted = "";
+const fit = () => {
+  const el = document.getElementById("map"), key = el.clientWidth + "x" + el.clientHeight;
+  if (el.clientWidth < 100 || el.clientHeight < 100 || key === fitted) return;
+  fitted = key; map.invalidateSize(); map.fitBounds(L.latLngBounds(pts), { padding: [36, 36] });
+};
+fit(); new ResizeObserver(fit).observe(document.getElementById("map")); addEventListener("resize", fit); setInterval(fit, 700);
+</script>
+</body>
+</html>
