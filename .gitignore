@@ -21,3 +21,7 @@ scripts/presentation/
 /Manufacturing-Agentic-System.pptx
 /Manufacturing-Agentic-System.pdf
 /Manufacturing-Agentic-System-v2.*
+
+# video build artefacts (audio from ElevenLabs, renders)
+video/audio/
+video/build/

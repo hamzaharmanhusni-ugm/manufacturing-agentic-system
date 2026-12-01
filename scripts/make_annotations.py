@@ -1,7 +1,8 @@
 """Annotated, step-by-step screenshots of the running app (the app itself is not restyled).
 
 python scripts/make_annotations.py  ->  "Penjelasan Agentic/NN-*.png"
-Raw captures: docs/screenshots/walk-*.png and data-governance-audit-trail.png (taken from the running app with Playwright)."""
+Raw captures: docs/screenshots/walk-*.png and data-*.png, 1600x950 viewport, taken from the running app with Playwright.
+Live Operations shots (walk-live-1..6) follow one story after Reset story with "AI view: show agents" on, page scrolled 150 px."""
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -28,11 +29,11 @@ def wrap(d, text, font, width):
 
 
 def make(name, shot, step, title, subtitle, marks, concept, crop=None):
-    """marks: list of (x, y, w, h, colour, heading, text) on the 1600x1000 screenshot."""
+    """marks: list of (x, y, w, h, colour, heading, text) on the 1600x950 screenshot."""
     im = Image.open(SHOTS / shot).convert("RGB")
     if crop:
         im = im.crop((0, 0, im.width, crop))  # ponytail: keep only the part the marks explain
-    W, H = im.width, 1000
+    W, H = im.width, 950
     canvas = Image.new("RGB", (W + PANEL, H), PAPER)
     canvas.paste(im, (0, 0))
     over = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
@@ -85,194 +86,220 @@ def make(name, shot, step, title, subtitle, marks, concept, crop=None):
 
 def main():
     make("01-dashboard-control-center.png", "walk-01-control.png", 1, "Pusat kendali ekosistem",
-         "Halaman pertama: Control Center. Semua enterprise dan agent terlihat dari satu tempat.",
-         [(356, 132, 1158, 66, "GLB", "Ringkasan ekosistem", "4 enterprise, 9 agent, pesanan, kapal, plant berisiko, dan indeks kesehatan rantai pasok."),
-          (356, 256, 1158, 100, "MFG", "Empat enterprise terpisah", "Manufacturer, Shipping, Distribution, dan Supplier masing-masing memiliki API, basis data, dan agent sendiri. ONLINE berarti Orchestrator dapat menghubunginya."),
-          (356, 388, 884, 40, "HUM", "Pilih event, lalu Run", "Di sini event dipilih secara manual untuk simulasi. Di Live Operations, event datang sendiri dari sensor."),
-          (356, 442, 1158, 64, "GLB", "Dispatch docket", "Satu lembar kerja untuk satu siklus agent. Lembar ini terisi Box 1 sampai Box 8 setelah Run."),
-          (356, 532, 1158, 466, "SHP", "Kondisi dunia nyata", "Stok setiap plant dan posisi kapal di peta. Inilah yang diamati para agent sebelum bertindak.")],
-         "Lingkungan (environment) dan para agent berada pada satu layar. Agent mengamati kondisi ini, lalu bertindak melalui API enterprise masing-masing.")
+         "Halaman pertama: Control Center. Status ekosistem, alarm, dan keempat enterprise terlihat dari satu tempat.",
+         [(1362, 8, 188, 32, "HUM", "Lonceng notifikasi dan peran", "Lonceng di kanan atas menghitung notifikasi yang belum dibaca. Di sebelahnya peran aktif (Global Administrator) yang menentukan hak menyetujui dispatch."),
+          (343, 158, 1128, 122, "GLB", "Ringkasan dan pita KPI", "Satu kalimat status (2 plant kritis, PP C habis dalam 1,2 hari, 3 dispatch menunggu persetujuan), lalu lima angka: To sign, Plants at risk, Vessels delayed, Open alarms, Enterprises online."),
+          (343, 306, 1128, 80, "SKY", "Dua kanal informasi", "Kanal 1: alarm yang didorong ke kantor pusat. Kanal 2: pertanyaan bebas di Ask the agents, dijawab Claude dengan memanggil agent."),
+          (343, 440, 1128, 280, "RED", "Alarm yang sudah berisi jawaban", "Alarm Day 1 13:00: silo PCC PP C 20%, habis dalam 1,17 hari. Agent sudah merekomendasikan Ship H (4.900 t) dan menampilkan kapal tersedia beserta jarak, kapasitas, risiko rusak, dan gelombang."),
+          (343, 780, 1128, 160, "MFG", "Empat enterprise dan tombol Run", "Manufacturing, Shipping, Distribution, dan Supplier masing-masing memiliki API, basis data, dan agent sendiri. Di bawahnya skenario dapat dipilih lalu dijalankan secara manual.")],
+         "Lingkungan (environment) dan para agent berada pada satu layar. Agent mengamati kondisi ini, bertindak melalui API enterprise masing-masing, lalu melapor ke manusia.")
 
-    make("02-event-dan-agent-paralel.png", "walk-02-docket.png", 2, "Event memicu empat agent sekaligus",
-         "Satu run orkestrasi selesai dalam 3,35 detik; empat agent paralel hanya butuh sekitar 1 detik.",
-         [(356, 38, 241, 194, "GLB", "Box 1: Event", "Sensor silo melaporkan PP C PCC di bawah 25%. Orchestrator menugaskan 4 agent."),
-          (598, 38, 228, 194, "MFG", "Box 2: Stock Monitoring", "Menghitung kapan stok habis: PP C tinggal 1,18 hari."),
-          (827, 38, 229, 194, "MFG", "Box 3: ML Forecasting", "Meramal permintaan 14 hari; WAPE LightGBM 0,0735 lebih baik daripada TFT."),
-          (1057, 38, 228, 194, "SHP", "Box 4: Fleet Tracking", "12 dari 19 kapal tersedia, tidak ada rute badai, tiga kapal berisiko rusak."),
-          (1286, 38, 229, 194, "MFG", "Box 5: Demand & Priority", "Mengurutkan plant: PP C peringkat 1 dengan skor 4,6.")],
-         "Pola orchestrator-worker: satu orchestrator membagi tugas, empat worker dari dua enterprise bekerja bersamaan, dan setiap hasil ditandatangani agent pemiliknya.")
+    make("02-event-dan-agent-paralel.png", "walk-02-docket.png", 2, "Event memicu enam agent sekaligus",
+         "Docket R-DC1CFD: enam agent dari tiga enterprise bekerja paralel selama 6,1 detik dari total 14,83 detik.",
+         [(355, 93, 268, 290, "GLB", "Box 1: Event", "IIoT silo sensor: PCC PP C 20% (aturan di bawah 25%). Orchestrator menugaskan 6 agent."),
+          (634, 93, 268, 140, "MFG", "Box 2: Stock Monitoring", "PCC PP C habis dalam 1,17 hari, PCC PP B dalam 2,12 hari."),
+          (913, 93, 268, 140, "MFG", "Box 3: ML Forecasting", "Forecast P50 14 hari untuk 14 series; WAPE LightGBM 0,0738 lebih baik daripada TFT 0,0937."),
+          (1192, 93, 268, 140, "SHP", "Box 4: Fleet Tracking", "12 dari 19 kapal tersedia; risiko rusak tinggi pada Ship B, Ship C, dan Ship F."),
+          (634, 245, 268, 140, "SHP", "Box 5: Voyage Weather", "Prakiraan Open-Meteo live untuk 9 rute selama 72 jam; seluruh rute tenang."),
+          (913, 245, 268, 140, "MFG", "Box 6: Demand & Priority", "PP C peringkat 1 dengan skor 4,6, disusul PP B 3,75 dan PP F 3,25."),
+          (1192, 245, 268, 140, "SUP", "Box 7: Procurement", "Agent ekstensi pemasok: tidak ada dampak pada kapasitas produksi.")],
+         "Pola orchestrator-worker: satu orchestrator membagi tugas, enam worker bekerja bersamaan di dalam API enterprise masing-masing, dan setiap hasil ditandatangani agent pemiliknya.")
 
-    make("03-rencana-penjelasan-persetujuan.png", "walk-02-docket.png", 3, "Rencana, penjelasan, dan tanda tangan manusia",
-         "Hasil keempat agent digabung menjadi rencana, dijelaskan, lalu menunggu keputusan manusia.",
-         [(356, 268, 771, 257, "GLB", "Box 6: Dispatch Planner", "Memilih kapal terbaik per plant dengan skor SAW. PP C mendapat Ship N (5.250 t), lengkap dengan kapal alternatif."),
-          (1143, 268, 372, 204, "GLB", "Box 7: Narrator", "Mengubah angka menjadi kalimat. Ia jujur menyebut Ship N tiba sesudah perkiraan stok habis."),
-          (1143, 483, 372, 307, "HUM", "Box 8: Authorisation", "Manusia menekan Approve atau Reject. Stempel APPROVED mencatat siapa dan kapan.")],
+    make("03-rencana-penjelasan-persetujuan.png", "walk-02b-plan.png", 3, "Rencana, penjelasan, dan tanda tangan manusia",
+         "Hasil Box 2 sampai 7 digabung menjadi rencana, dijelaskan, lalu menunggu keputusan manusia.",
+         [(343, 28, 1128, 205, "GLB", "Box 8: Dispatch plan", "PP C mendapat Ship H (4.900 t, ETA 1,4 hari, slack -8 jam). Tidak ada kapal yang tiba sebelum stok habis, sehingga planner memilih yang tercepat. PP B mendapat Ship G (SAW 0,8761), PP F mendapat Ship Q (SAW 0,7727)."),
+          (343, 240, 370, 158, "GLB", "Box 9: Narrator remarks", "Claude Haiku menuliskan rencana dalam kalimat; angka dijaga agar sama dengan Box 8. Ship H diberi label Late."),
+          (725, 240, 746, 335, "HUM", "Box 10: Approval", "3 dari 3 keputusan menunggu. Untuk PP C disertakan mitigasi: transfer 148 t PCC dari PP E, penjatahan distributor, dan percepatan loading. Approve atau Reject (alasan wajib)."),
+          (343, 640, 1128, 310, "SHP", "Peta supply chain", "Setiap plant menampilkan sisa hari stok dengan warna aman, waspada, atau kritis. Ikon kapal bergerak di laut; garis biru putus-putus menandai kapal bermuatan menuju plant.")],
          "Code decides, AI explains, people act: kode menghitung rencana, AI menjelaskan, dan manusia memegang keputusan akhir (human-in-the-loop).")
 
     make("04-registry-dan-pesan-antar-agent.png", "walk-03-messages.png", 4, "Siapa bekerja dan apa yang mereka katakan",
          "Bagian bawah Control Center merekam status setiap agent dan setiap pesan antar-agent.",
-         [(356, 274, 644, 536, "GLB", "Agent registry", "Status sembilan agent: selesai, menunggu persetujuan, atau idle, lengkap dengan durasi kerja."),
-          (1024, 274, 490, 516, "SKY", "Log pesan lintas enterprise", "Setiap pesan tercatat dengan pengirim, penerima, dan jenisnya: request, response, recommendation, decision, execution."),
-          (356, 880, 1158, 76, "GLB", "Tanya Narrator", "Pengguna dapat bertanya, misalnya kapal mana ke PP C dan mengapa. Jawaban hanya dari rencana yang sudah diverifikasi."),
-          (20, 720, 241, 34, "HUM", "Notifikasi", "Peringatan untuk peran terkait, misalnya stok rendah untuk Operations Planner.")],
-         "Komunikasi antar-agent memakai format pesan baku, sehingga kerja sama lintas enterprise dapat diaudit.".replace("memakai", "menggunakan"))
+         [(343, 310, 626, 480, "GLB", "Agent registry", "Sepuluh kartu agent dengan status Completed, Requires human approval (Dispatch Planner), atau Idle, lengkap dengan ringkasan hasil, waktu run terakhir, dan durasi."),
+          (993, 310, 478, 465, "SKY", "Cross-enterprise message log", "Setiap pesan tercatat dengan pengirim, penerima, dan jenisnya: request, response, recommendation, notification. Alarm ke manusia juga tercatat di sini."),
+          (343, 804, 1128, 28, "HUM", "Decision history", "Riwayat 10 keputusan yang sudah ditandatangani atau digantikan."),
+          (343, 866, 1128, 52, "GLB", "Ask the agents", "Kanal kedua: pengguna bertanya dengan kalimat sendiri, lalu Claude memanggil agent sebagai tools dan menjawab dengan angka mereka.")],
+         "Komunikasi antar-agent menggunakan format pesan baku, sehingga kerja sama lintas enterprise dapat diaudit.")
 
-    bar, stage, mapp = (356, 193, 1159, 56), (357, 266, 659, 732), (1025, 266, 497, 732)
+    bar, office, mapp, ops, steps, story = (343, 110, 1128, 46), (343, 177, 430, 606), (779, 177, 453, 606), (1239, 177, 232, 606), (343, 793, 560, 68), (910, 793, 561, 68)
     make("05-live-dunia-berjalan.png", "walk-live-1.png", 5, "Dunia berjalan sendiri",
-         "Halaman Live Operations 3D. Jam simulasi berjalan 2 jam per detik.",
-         [(*bar, "GLB", "Jam simulasi", "Play, Pause, kecepatan, dan Reset story. Status menunjukkan bahwa plant sedang menjual semen."),
-          (*stage, "GLB", "Kantor agent 3D", "Setiap robot adalah satu agent di atas platform enterprise-nya. Layar di atas robot menampilkan hasil kerja terakhir."),
-          (*mapp, "SHP", "Dunia nyata", "Gauge silo di setiap plant turun setiap jam, dan kapal bergerak di perairan Indonesia.")],
+         "Halaman Live Operations setelah Reset story dan Play. Jam simulasi berjalan 1 jam per detik.",
+         [(*bar, "GLB", "Jam simulasi", "Day 1 pukul 15.00. Tombol Play berganti menjadi Pause; tersedia juga kecepatan, AI view, dan Reset story."),
+          (*office, "GLB", "Kantor agent 3D (AI view)", "Setiap robot adalah satu agent di atas platform enterprise-nya. Saat ini semua agent masih Idle."),
+          (*mapp, "SHP", "Dunia nyata", "Silo di setiap plant terkuras sesuai permintaan harian, dan ikon kapal bergerak di perairan Indonesia."),
+          (*ops, "GLB", "Operations now", "9 plant, 5 kapal berlayar, 1 kritis: PCC PP C tinggal 2,49 hari."),
+          (*story, "SKY", "Story log", "Baris pertama: jam mulai berjalan, plant menjual semen setiap jam.")],
          "Environment terus berubah tanpa campur tangan agent. Agent belum bertindak selama belum ada percept yang melampaui ambang.")
 
     make("06-live-sensor-memicu-agent.png", "walk-live-2.png", 6, "Sensor membangunkan agent",
-         "Day 2 pukul 05.00: silo PCC di PP C turun di bawah 25%. Tidak ada yang menekan tombol.",
-         [(*bar, "RED", "Jam berhenti", "Status berubah menjadi Clock waiting: agent sedang bekerja, dunia menunggu rencana."),
-          (*stage, "MFG", "Agent mulai bekerja", "Orchestrator mengirim tugas; robot Stock Monitoring, ML Forecasting, Demand & Priority, dan Fleet Tracking aktif bersamaan."),
-          (*mapp, "SHP", "Pemicu dari dunia nyata", "Gauge silo PP C di peta sudah di bawah ambang 25%.")],
+         "Day 1 pukul 16.00: silo PCC PP C melampaui ambang. Tidak ada yang menekan tombol.",
+         [(*story, "RED", "Percept dari sensor", "IIoT silo sensor: PCC PP C 32%, stok 2,45 hari lebih pendek daripada lead time pengiriman 2,6 hari."),
+          (*bar, "RED", "Jam berhenti", "Clock waiting: agent sedang bekerja, dunia menunggu rencana."),
+          (*office, "MFG", "Agent mulai bekerja", "Orchestrator mengirim amplop tugas ke robot di setiap platform; Dispatch Planner berstatus Running."),
+          (*steps, "GLB", "Langkah 3: Work", "Strip langkah menandai fase saat ini: agent bekerja paralel."),
+          (*mapp, "SHP", "Pemicu di peta", "Ikon PP C berwarna merah (kritis).")],
          "Otonomi event-driven: run dimulai oleh perubahan lingkungan, bukan oleh perintah manusia.")
 
-    bar2, appr, stage2, map2 = (356, 193, 1159, 56), (356, 257, 1159, 154), (357, 420, 659, 578), (1025, 420, 497, 578)
+    office2, map2, ops2 = (343, 328, 430, 455), (779, 328, 453, 455), (1239, 328, 232, 455)
     make("07-live-menunggu-persetujuan.png", "walk-live-3.png", 7, "Rencana menunggu tanda tangan",
          "Agent selesai bekerja. Jam tetap berhenti sampai manusia memutuskan.",
-         [(*appr, "HUM", "Strip Box 8", "Tiga rekomendasi: Ship N ke PP C membawa 4.901 t PCC (prioritas High), Ship J ke PP F, Ship K ke PP I."),
-          (*stage2, "GLB", "Layar kerja agent", "Forecast 14 hari, prioritas plant, ranking SAW, ketersediaan armada, dan penjelasan Narrator tampil di atas robot."),
-          (*map2, "SHP", "Dunia ikut menunggu", "Kapal dan silo diam selama keputusan belum diambil.")],
+         [(343, 167, 1128, 142, "HUM", "Approval box", "Empat rekomendasi: Ship K ke PP C 4.404 t PCC (High), Ship J ke PP F (Medium), Ship L ke PP G dan Ship N ke PP I (Low). Setiap baris memiliki tombol Approve dan Reject."),
+          (893, 357, 226, 92, "RED", "Alarm di peta", "Alarm Day 1 16:00: PCC PP C 32%, sisa 2,45 hari. Kapal dan jaraknya sudah disiapkan di Approval box."),
+          (*office2, "GLB", "Dispatch Planner menunggu", "Robot Dispatch Planner berstatus Requires human approval; agent lain Completed."),
+          (*steps, "HUM", "Langkah 6: Act", "Fase saat ini: A person signs."),
+          (*bar, "HUM", "Dunia ikut menunggu", "Clock waiting: kapal dan silo diam sampai keputusan diambil.")],
          "Tingkat otonomi Approve (human-in-the-loop): agent mengusulkan, manusia memutuskan. Dispatch Planner bersifat deliberatif dan utility-based.")
 
     make("08-live-kapal-berlayar.png", "walk-live-4.png", 8, "Tindakan dijalankan",
-         "Setelah Approve, Shipping menerima tugas dan Manufacturer menerima jadwal kedatangan.",
-         [(*bar, "SHP", "Jam berjalan lagi", "Clock running: dunia kembali bergerak setelah keputusan diambil."),
-          (*mapp, "SHP", "Kapal berlayar", "Ship N memuat 12 jam di load port, lalu berlayar menuju PP C mengikuti garis putus-putus di peta."),
-          (*stage, "GLB", "Hasil kerja tetap terlihat", "Layar di atas robot masih menampilkan rencana yang sedang dijalankan.")],
+         "Setelah keempat rekomendasi disetujui, Shipping memuat kapal dan dunia kembali bergerak.",
+         [(*bar, "SHP", "Jam berjalan lagi", "Day 2 pukul 04.00, Clock running: plant menjual semen, silo terkuras, kapal berlayar."),
+          (*story, "SHP", "Kapal berangkat", "Day 2 pukul 02.00: Ship J, K, L, dan N selesai memuat (sekitar 12 jam) lalu berlayar; Ship K membawa 4.404 t ke PP C."),
+          (*mapp, "SHP", "Kapal di peta", "Ikon kapal bergerak dari load port; garis biru putus-putus menandai kapal bermuatan menuju plant."),
+          (*ops, "GLB", "Status berubah", "0 kritis: PP C turun menjadi Watch karena kapal bermuatan tiba dalam 1,84 hari."),
+          (*steps, "GLB", "Langkah 7: World", "Fase saat ini: kapal berlayar dan silo akan terisi.")],
          "Act: keputusan berubah menjadi tindakan nyata melalui API Shipping dan Manufacturer.")
 
+    office3, map3 = (343, 240, 430, 543), (779, 240, 453, 543)
     make("09-live-badai-replanning.png", "walk-live-5.png", 9, "Badai memicu perencanaan ulang",
-         "Layanan cuaca melaporkan gelombang 3,4 m di rute PP F.",
-         [(*bar, "RED", "Event baru", "Clock waiting lagi: agent bekerja ulang tanpa perintah manusia."),
-          (*mapp, "RED", "Rute badai", "Rute ke PP F ditandai tidak aman; kapal bermuatan di rute itu melambat sekitar 14 jam."),
-          (*stage, "GLB", "Agent menyusun rencana baru", "Fleet Tracking menandai sailing not advised, lalu Dispatch Planner mengeluarkan kapal yang harus melewati gelombang di atas 2,5 m.")],
+         "Day 2 pukul 21.00: layanan cuaca laut melaporkan gelombang 3,4 m di rute PP F.",
+         [(*story, "RED", "Event baru", "Badai di rute PP F; Ship J yang sedang menuju PP F mengurangi kecepatan dan terlambat sekitar 14 jam."),
+          (*map3, "RED", "Rute badai", "Rute ke PP F ditandai merah karena gelombang di atas 2,5 m."),
+          (343, 167, 1128, 58, "HUM", "Rencana baru menunggu", "Run ulang mengusulkan Ship I ke PP H dengan 1.008 t OPC; tidak ada kapal baru yang dikirim melalui rute badai."),
+          (1336, 52, 252, 74, "HUM", "Alarm push", "Alarm muncul di pojok kanan atas dan angka di lonceng bertambah, tanpa perlu membuka halaman lain."),
+          (*bar, "RED", "Jam berhenti lagi", "Clock waiting: agent bekerja ulang tanpa perintah manusia.")],
          "Adaptive replanning dan feedback loop: rencana tidak dianggap final, melainkan dievaluasi ulang ketika lingkungan berubah.")
 
     make("10-live-kapal-tiba-silo-terisi.png", "walk-live-6.png", 10, "Kapal tiba, silo terisi",
-         "Day 3 pukul 09.00: Ship N membongkar muatan di PP C.",
-         [(*mapp, "SHP", "Dampak fisik", "Gauge silo PP C naik kembali setelah muatan dibongkar (bongkar sekitar 18 jam)."),
-          (*bar, "GLB", "Siklus berlanjut", "Jam terus berjalan; sensor membaca kondisi baru setiap jam."),
-          (*stage, "GLB", "Agent kembali memantau", "Agent siap bekerja lagi apabila ada silo lain yang turun di bawah ambang.")],
+         "Day 3 pukul 11.00: Ship K sudah membongkar muatan di PP C.",
+         [(*story, "SHP", "Dampak fisik", "Day 3 pukul 05.00: Ship K sandar di PP C dan membongkar 4.404 t PCC. Pada jam yang sama sensor membaca silo 17%, sehingga agent menambah Ship O (1.062 t)."),
+          (*ops, "SHP", "PCC PP C aman kembali", "PCC PP C keluar dari daftar kritis; yang tersisa untuk PP C hanya OPC berstatus Watch."),
+          (*mapp, "SHP", "Peta diperbarui", "Ikon PP C tidak lagi merah (kritis), melainkan oranye (Watch)."),
+          (*bar, "GLB", "Siklus berlanjut", "Clock running: sensor membaca kondisi baru setiap jam."),
+          (*office, "GLB", "Agent kembali memantau", "Agent siap bekerja lagi apabila ada silo lain yang melampaui ambang.")],
          "Loop perceive, reason, act tertutup: tindakan yang disetujui mengubah lingkungan, dan pembacaan sensor berikutnya mencerminkan perubahan itu.")
 
     make("11-audit-trail-governance.png", "data-governance-audit-trail.png", 11, "Semua tercatat dan dapat diaudit",
-         "Halaman Governance & Security, tab Audit trail.",
-         [(357, 484, 1168, 32, "RED", "Run otonom", "Orchestrator mencatat run yang dipicu sensor: silo PP C 24%, sisa stok 1,62 hari."),
-          (357, 418, 1168, 32, "HUM", "Persetujuan manusia", "Global Administrator menyetujui Ship N ke PP C; waktu dan pelaku tercatat."),
-          (357, 319, 1168, 32, "RED", "Run karena badai", "Event cuaca di rute PP F juga memicu run otonom."),
-          (357, 623, 1168, 101, "GLB", "Riwayat aktivitas agent", "Setiap run memiliki nomor, judul, status, waktu mulai dan selesai, serta durasi.")],
-         "Trust dan akuntabilitas: setiap tindakan agent dan setiap keputusan manusia dapat ditelusuri kembali.")
+         "Halaman Governance & Security, tab Audit trail, setelah cerita Live Operations dijalankan.",
+         [(349, 342, 1118, 28, "RED", "Run otonom", "Orchestrator mencatat run yang dipicu sensor: PCC PP C 17% (aturan di bawah 25%), sisa 0,91 hari."),
+          (349, 490, 1118, 28, "HUM", "Persetujuan manusia", "Global Administrator menyetujui D-9723F2: Ship I ke PP H dengan 1.008 t OPC; waktu dan pelaku tercatat."),
+          (349, 550, 1118, 28, "RED", "Run karena badai", "Event cuaca di rute PP F (gelombang 3,4 m) juga memicu run otonom."),
+          (349, 688, 1127, 160, "GLB", "Agent activity history", "Setiap run memiliki nomor, judul, status, waktu mulai dan selesai, serta durasi (7,2 sampai 10,8 detik).")],
+         "Trust dan akuntabilitas: log bersifat append-only, sehingga setiap tindakan agent dan setiap keputusan manusia dapat ditelusuri kembali.")
 
 
 def menus():
-    tabs = (356, 138, 1170, 26)
     make("12-simulation-center-skenario.png", "walk-sim-1.png", "MENU · SIMULATION CENTER", "Menguji enam skenario kejadian",
-         "Simulation Center digunakan untuk mencoba kejadian tertentu secara sengaja, lalu melihat cara para agent menanggapinya. Docket yang tampil adalah run terakhir.",
-         [(370, 145, 795, 33, "HUM", "Pilihan skenario", "Enam kejadian siap uji: operasi normal, stok rendah PP C, lonjakan permintaan PP F, kapal terlambat (replanning), cuaca buruk, dan gangguan pemasok. Setiap skenario mengubah data enterprise terkait."),
-          (370, 190, 360, 40, "HUM", "Deskripsi event", "Menjelaskan kejadian yang akan dikirim ke Orchestrator dan dampaknya pada data, misalnya silo turun atau kapal tertunda."),
-          (1204, 145, 297, 93, "GLB", "Run scenario dan Reset ecosystem", "Run mengirim event ke Orchestrator sehingga agent bekerja. Reset mengembalikan keempat enterprise ke data awal agar setiap uji dimulai dari kondisi yang sama."),
-          (356, 267, 1159, 271, "MFG", "Docket run: Box 1 sampai 5", "Judul run menunjukkan event yang diproses, di sini badai di rute PP F dengan gelombang 3,4 m. Empat agent dari dua enterprise mengisi Box 2 sampai 5 secara bersamaan; Fleet Tracking menandai PP F sailing not advised."),
-          (356, 571, 1159, 381, "HUM", "Box 6 sampai 8: rencana, penjelasan, persetujuan", "Dispatch Planner hanya merekomendasikan dua kapal karena rute PP F ditutup. Narrator menjelaskan, lalu kedua rekomendasi disetujui dan diberi stempel APPROVED.")],
+         "Simulation Center digunakan untuk mencoba kejadian tertentu secara sengaja, lalu melihat cara para agent menanggapinya.",
+         [(355, 235, 637, 26, "HUM", "Pilihan skenario", "Enam kejadian siap uji: Normal, Low stock PP C, Demand surge PP F, Vessel delay (replan), Weather, dan Supplier disruption."),
+          (355, 275, 560, 32, "HUM", "Deskripsi event", "Weather: gelombang 3,4 m di rute PP F dan 2,3 m di rute PP C."),
+          (1025, 270, 434, 32, "GLB", "Run scenario dan Reset ecosystem", "Run mengirim event ke Orchestrator. Reset mengembalikan keempat enterprise ke data awal."),
+          (343, 330, 1128, 42, "GLB", "Run yang ditampilkan", "Run 5 Weather selesai; 2 keputusan dispatch menunggu di Approval box."),
+          (343, 384, 1128, 356, "SHP", "Box 1 sampai 7", "Fleet Tracking dan Voyage Weather menandai PP F sailing not advised; agent lain bekerja paralel seperti di Control Center."),
+          (343, 772, 1128, 178, "GLB", "Box 8: Dispatch plan", "PP B mendapat Ship G (SAW 0,8761), PP F tidak mendapat kapal (none eligible), PP I mendapat Ship Q.")],
          "Pengujian berbasis skenario: event yang sama selalu menghasilkan alur agent yang sama, sehingga perilaku sistem dapat diperiksa dan dibandingkan antar-kejadian.")
 
     make("13-simulation-center-tujuh-tab.png", "walk-sim-2.png", "MENU · SIMULATION CENTER", "Membaca hasil run secara rinci",
          "Di bawah docket, satu run dapat ditelusuri dari kondisi awal sampai dampaknya pada KPI.",
-         [(356, 777, 1159, 36, "GLB", "Timeline eksekusi paralel", "Dapat dibuka untuk melihat kapan setiap agent mulai dan selesai. Batangnya saling tumpang tindih, bukti bahwa keempat agent bekerja bersamaan, bukan bergantian."),
-          (356, 833, 620, 32, "SKY", "Tujuh tab analisis", "1 Kondisi awal, 2 Event, 3 Agent yang terlibat, 4 Penalaran (negosiasi antar-enterprise), 5 Keputusan, 6 Perubahan dashboard, dan 7 Dampak KPI."),
-          (356, 880, 1159, 55, "MFG", "Kondisi awal sebelum agent bertindak", "Rata-rata days of cover 7,58 hari, 1 series berisiko stock-out, on-time 67%, dan 1 kapal terlambat. Angka ini dibandingkan dengan kondisi sesudah run pada tab 7."),
-          (356, 100, 1159, 670, "GLB", "Docket yang sama dengan Control Center", "Kotak 1 sampai 8 identik dengan Control Center; Simulation Center menambahkan konteks analisis di bawahnya.")],
+         [(343, 433, 1128, 232, "HUM", "Box 9 dan 10", "Narrator menjelaskan kedua rekomendasi; Ship Q ke PP I diberi label Late (28 jam sesudah stok habis) beserta mitigasinya. Keduanya menunggu Approve atau Reject."),
+          (343, 676, 1128, 28, "GLB", "Timeline eksekusi paralel", "Dapat dibuka untuk melihat kapan setiap agent mulai dan selesai; batangnya saling tumpang tindih."),
+          (343, 776, 500, 22, "SKY", "Tujuh tab analisis", "1 Initial condition, 2 Event, 3 Agents, 4 Reasoning, 5 Decision, 6 Dashboard changes, dan 7 KPI impact."),
+          (343, 812, 1128, 74, "MFG", "Kondisi awal", "Avg days of cover 7,47, 1 series berisiko stock-out, on-time 74,5%, dan 0 kapal terlambat. Angka ini dibandingkan dengan kondisi sesudah run pada tab 7.")],
          "Explainability: setiap keputusan dapat ditelusuri ke data awal, event, penalaran setiap agent, dan dampaknya, sehingga manusia dapat menilai apakah agent bekerja dengan benar.")
 
     make("14-kpi-dan-analytics.png", "walk-kpi.png", "MENU · KPI & ANALYTICS", "Mengukur kinerja sistem agentic",
          "Semua indikator dihitung langsung dari API enterprise setiap kali halaman dibuka. Data bersifat sintetis.",
-         [(356, 132, 1159, 68, "MFG", "KPI prediksi dan stok", "WAPE forecast LightGBM 0,073 (semakin kecil semakin akurat), MAE ETA 2,82 jam dari Random Forest, 1 series berisiko stock-out, rata-rata days of cover 7,61 hari, on-time delivery 74%, dan waktu respons dispatch 4,7 detik."),
-          (356, 214, 1159, 68, "GLB", "KPI sistem agent", "Keberhasilan agent dan API 100%, sinkronisasi enterprise 100%, jumlah replanning, tingkat persetujuan manusia 100%, dan 0 keputusan yang masih menunggu."),
-          (356, 292, 1159, 334, "SHP", "Sebelum AI dan sesudah AI", "Lima grafik membandingkan proses manual (abu-abu, asumsi ilustratif spreadsheet) dengan sistem agentic (biru): respons dispatch dari 240 menit menjadi kurang dari 1 menit, WAPE dari 0,0937 ke 0,0735, plant berisiko dari 3 menjadi 1, dan days of cover dari 4,5 menjadi 7,61 hari.")],
-         "Evaluasi agent: kinerja diukur dari hasil (akurasi, ketepatan waktu, stok aman) dan dari perilaku sistem (keberhasilan agent, sinkronisasi, persetujuan manusia).", crop=640)
+         [(343, 176, 1128, 72, "MFG", "KPI utama", "Forecast error (WAPE) 7,4%, arrival time error 2,85 jam, 2 produk berisiko stock-out, rata-rata days of cover 7,16, on-time delivery 67%, dispatch response 0,2 menit."),
+          (343, 314, 1128, 208, "SHP", "Before AI vs after AI", "Dispatch response 240 menjadi 0,2 menit, WAPE 9,4% menjadi 7,4%, produk berisiko 3 menjadi 2, days of cover 4,5 menjadi 7,2 hari. Nilai sebelum AI adalah asumsi ilustratif."),
+          (343, 533, 880, 20, "SKY", "Catatan on-time", "On-time lebih rendah sesudah AI karena 78% adalah asumsi, sedangkan 67% diukur pada voyage sintetis yang memuat gangguan cuaca dan mesin."),
+          (343, 617, 1128, 72, "GLB", "Agent system health", "Agent success 100%, API success 100%, sync rate 100%, 1 perubahan rencana, dan 3 keputusan yang menunggu persetujuan.")],
+         "Evaluasi agent: kinerja diukur dari hasil (akurasi, ketepatan waktu, stok aman) dan dari perilaku sistem (keberhasilan agent, sinkronisasi, persetujuan manusia).")
 
     make("15-manufacturer-executive.png", "data-manufacturer-executive.png", "MENU · CEMENT MANUFACTURING", "Dashboard pabrik semen",
          "Enterprise 1: PostgreSQL, REST port 8001. Pengguna: Manufacturer Manager, Marketing Planner, Operations Planner.",
-         [(*tabs, "MFG", "Sembilan tab sesuai departemen", "Executive, Marketing, Operations, Forecasting, Silo Monitoring, Packing Plants, Stock-out, Agents, dan Decision History. Tab yang terlihat bergantung pada peran (RBAC)."),
-          (356, 184, 1170, 68, "MFG", "Ringkasan pabrik", "9 packing plant, 22 silo yang dipantau sensor IIoT, usable stock 48.803 t, permintaan harian 6.583 t, kiriman yang sedang menuju plant, dan stok load port."),
-          (356, 256, 564, 314, "MFG", "Skor prioritas (Demand & Priority Agent)", "Setiap plant diberi grade 1 sampai 5 pada lima kriteria berbobot (Pers. 14). Batang terpanjang adalah plant yang paling mendesak untuk dikirim."),
-          (950, 256, 576, 314, "MFG", "Days of cover vs ARIMA (Stock Monitoring Agent)", "Setiap titik adalah satu series plant dan jenis semen. Sumbu datar: berapa hari stok cukup; sumbu tegak: perkiraan hari sampai habis dari ARIMA. Area merah muda menandai series berisiko.")],
+         [(348, 165, 592, 24, "MFG", "Sembilan tab sesuai departemen", "Executive, Marketing, Operations, Forecasting, Silo Monitoring, Packing Plants, Stock-out, Agents, dan Decision History. Tab yang terlihat bergantung pada peran (RBAC)."),
+          (348, 200, 1128, 32, "RED", "Supply first", "PP C (South Kalimantan) dengan skor prioritas 4,60 dari 5; PCC PP C habis dalam 1,2 hari."),
+          (348, 238, 1128, 72, "MFG", "Ringkasan pabrik", "9 packing plant, 22 silo bersensor, usable stock 41.207 t, permintaan 6.666 t, 1 silo di bawah 25%, incoming 21.352 t, load port 45.220 t."),
+          (348, 322, 558, 264, "MFG", "Skor prioritas (Demand & Priority Agent)", "Batang terpanjang adalah plant yang paling mendesak untuk dikirim."),
+          (918, 322, 558, 264, "MFG", "Days of cover vs stock-out (Stock Monitoring Agent)", "Setiap titik adalah satu series plant dan jenis semen. Pita merah menandai stok yang habis dalam 3 hari: PP C dan PP B.")],
          "Perceive dan reason di dalam enterprise: agent Manufacturer membaca data milik pabrik sendiri dan hanya mengirim hasilnya (skor dan risiko) ke Orchestrator, bukan data mentah.")
 
     make("16-manufacturer-forecasting.png", "data-manufacturer-forecasting.png", "MENU · CEMENT MANUFACTURING", "Peramalan permintaan 14 hari",
          "Tab Forecasting menampilkan kerja ML Forecasting Agent.",
-         [(356, 184, 1170, 68, "MFG", "Champion dan challenger", "LightGBM (champion) dengan WAPE 0,074 dibandingkan TFT (challenger, mode simulasi) dengan WAPE 0,095 dan ensemble 0,079. Coverage P10 sampai P90 sebesar 70%. Model dengan galat terkecil yang digunakan."),
-          (356, 290, 1170, 56, "MFG", "Pilih series", "Setiap kombinasi plant dan jenis semen memiliki forecast sendiri; di sini PP C OPC."),
-          (356, 366, 1170, 314, "SKY", "Forecast dengan rentang ketidakpastian", "Garis tengah adalah P50 (nilai paling mungkin), pita biru muda adalah rentang P10 sampai P90. Penurunan tajam menandai hari libur atau akhir pekan yang dipelajari dari riwayat penjualan 400 hari.")],
+         [(348, 200, 1128, 70, "MFG", "Champion dan challenger", "LightGBM (champion) WAPE 0,074 dibandingkan TFT (challenger, mode simulasi) 0,094 dan ensemble 0,079. Coverage P10 sampai P90 sebesar 69% (target sekitar 80%)."),
+          (348, 315, 1128, 48, "MFG", "Pilih series", "Setiap kombinasi plant dan jenis semen memiliki forecast sendiri; di sini PP C OPC."),
+          (348, 376, 1128, 272, "SKY", "Forecast dengan rentang ketidakpastian", "Garis tengah adalah P50 (median), pita biru muda adalah rentang P10 sampai P90. Penurunan tajam menandai pola akhir pekan yang dipelajari dari riwayat penjualan.")],
          "Learning agent: model belajar dari data historis, dan metrik backtest (WAPE) berperan sebagai critic yang menentukan model mana yang dipercaya.")
 
     make("17-manufacturer-agents.png", "data-manufacturer-agents.png", "MENU · CEMENT MANUFACTURING", "Agent yang tinggal di dalam enterprise",
          "Tab Agents memperlihatkan bahwa ketiga agent Manufacturer berjalan di dalam API Manufacturer sendiri.",
-         [(356, 184, 1158, 290, "MFG", "Tiga agent Manufacturer", "Stock Monitoring, ML Forecasting, dan Demand & Priority, lengkap dengan status COMPLETED, ringkasan hasil terakhir, waktu run, dan durasi (sekitar 640 ms)."),
-          (356, 514, 1158, 42, "HUM", "Menjalankan agent secara langsung", "Setiap agent dapat dijalankan dari halaman ini tanpa melalui Orchestrator, berguna untuk memeriksa satu agent secara terpisah."),
-          (356, 584, 1158, 414, "SKY", "Log eksekusi A2A", "Pesan antara Orchestrator dan agent Manufacturer: request berisi tugas (misalnya forecast 14 hari P10/P50/P90), lalu response berisi hasilnya (misalnya champion tetap LightGBM).")],
+         [(348, 200, 1128, 108, "MFG", "Tiga agent Manufacturer", "Stock Monitoring, ML Forecasting, dan Demand & Priority, lengkap dengan status Completed, ringkasan hasil terakhir, waktu run, dan durasi."),
+          (348, 344, 1128, 30, "HUM", "Menjalankan agent secara langsung", "Setiap agent dapat dijalankan dari halaman ini tanpa melalui Orchestrator, berguna untuk memeriksa satu agent secara terpisah."),
+          (348, 408, 1128, 340, "SKY", "Agent execution log", "Pesan A2A yang melibatkan enterprise ini: request dari Orchestrator atau Ask the agents, lalu response berisi hasilnya (misalnya Top plant: PP C score 4.6).")],
          "Otonomi data dan komunikasi A2A: agent tinggal bersama data enterprise-nya, dan Orchestrator hanya berkomunikasi melalui pesan request dan response yang tercatat.")
 
     make("18-shipping-live-tracking.png", "data-shipping-live-vessel-tracking.png", "MENU · SHIPPING & LOGISTICS", "Melacak 19 kapal",
-         "Enterprise 2: anak perusahaan pelayaran, MongoDB, REST port 8002. Hanya GPS, status, ETA, dan riwayat voyage yang dibagikan.",
-         [(356, 138, 970, 26, "SHP", "Sembilan tab armada", "Fleet Overview, Live Vessel Tracking, Vessel Availability, Voyage History, ETA Prediction, Ship Ranking, Shipping Assignment, Maintenance Status, dan Agents."),
-          (356, 260, 1158, 564, "SHP", "Peta posisi kapal", "Titik kapal di perairan Indonesia, load port (merah), dan packing plant. Garis menunjukkan kapal yang sedang menuju plant tujuan."),
-          (356, 876, 1158, 124, "SHP", "Status geofence dan DBSCAN", "Fleet Tracking Agent menentukan status setiap kapal (sailing, anchored, berthed) dengan dua cara: aturan geofence dari proposal dan klaster DBSCAN dari titik GPS. Keduanya ditampilkan berdampingan.")],
+         "Enterprise 2: anak perusahaan pelayaran, MongoDB, REST port 8002. Hanya posisi, status, ETA, dan riwayat voyage yang dibagikan.",
+         [(343, 182, 770, 24, "SHP", "Sembilan tab armada", "Fleet Overview, Live Vessel Tracking, Vessel Availability, Voyage History, ETA Prediction, Ship Ranking, Shipping Assignment, Maintenance Status, dan Agents."),
+          (343, 218, 1128, 50, "SHP", "Jejak GPS", "Pilih satu kapal untuk menyorot jejak GPS 24 jam terakhir."),
+          (343, 280, 1128, 448, "SHP", "Peta posisi kapal", "Ikon kapal di perairan Indonesia, load port, dan packing plant dengan sisa hari stok. Garis putus-putus menandai kapal bermuatan menuju plant."),
+          (343, 795, 1128, 155, "SHP", "Vessel readings", "Status setiap kapal dari aturan geofence (proposal) dan dari klaster DBSCAN, berdampingan, ditambah kecepatan, gelombang, angin, dan flag risiko rusak di atas 30%.")],
          "Perceive dari sensor GPS: agent mengubah titik koordinat mentah menjadi status kapal yang bermakna bagi perencanaan dispatch.")
 
     make("19-shipping-eta-prediction.png", "data-shipping-eta-prediction.png", "MENU · SHIPPING & LOGISTICS", "Memprediksi waktu tiba kapal",
          "Tab ETA Prediction menampilkan model Random Forest milik Fleet Tracking Agent.",
-         [(356, 184, 1170, 68, "SHP", "Kualitas model", "Random Forest 200 pohon, MAE 2,86 jam pada 20% data uji, dilatih dari 225 voyage. Weibull shape 1,751 (lebih dari 1 berarti risiko rusak naik seiring pemakaian mesin).".replace("pemakaian", "penggunaan")),
-          (356, 256, 568, 288, "SHP", "Fitur paling berpengaruh", "Plant tujuan dan jarak tempuh paling menentukan ETA, disusul kecepatan rata-rata, tinggi gelombang, bulan, dan muatan."),
-          (950, 256, 576, 288, "SKY", "ETA dengan rentang", "Setiap batang adalah perkiraan jam tiba untuk kapal yang sedang berlayar; garis hitam adalah rentang dari sebaran antar-pohon. Rentang lebar berarti prediksi kurang pasti.")],
+         [(348, 218, 1128, 72, "SHP", "Kualitas model", "MAE 2,85 jam pada 20% data hold-out, Random Forest 200 pohon, dilatih dari 225 dari 282 voyage. Weibull shape 1,751 (lebih dari 1 berarti risiko rusak naik seiring keausan)."),
+          (348, 302, 558, 264, "SKY", "ETA dengan rentang", "Setiap batang adalah perkiraan jam tiba kapal yang sedang berlayar; garis hitam adalah rentang dari sebaran antar-pohon. Rentang lebar berarti prediksi kurang pasti."),
+          (918, 302, 558, 264, "SHP", "Fitur paling berpengaruh", "Plant tujuan (56%) dan jarak (40%) paling menentukan ETA, disusul kecepatan rata-rata (3%).")],
          "Agen rasional yang jujur tentang ketidakpastian: prediksi selalu disertai rentang, sehingga Dispatch Planner dan manusia mengetahui seberapa yakin agent.")
 
     make("20-shipping-ship-ranking.png", "data-shipping-ship-ranking.png", "MENU · SHIPPING & LOGISTICS", "Ranking kapal dengan SAW",
          "Tab Ship Ranking membuka perhitungan Dispatch Planner untuk setiap plant yang membutuhkan kiriman.",
-         [(356, 184, 1170, 206, "SHP", "PP H membutuhkan OPC", "Kandidat diurutkan berdasarkan skor SAW. Ship I terpilih (0,8845) karena kapasitas 5.500 t dan 3 proven calls, meskipun waktu tibanya lebih lama daripada Ship L."),
-          (356, 414, 1170, 206, "SHP", "PP G membutuhkan PCC", "Ship P terpilih (0,8983). Kolom risiko kerusakan 14 hari dari model Weibull ikut ditampilkan; risiko di atas 30% diberi peringatan."),
-          (600, 456, 926, 30, "GLB", "Cara membaca skor", "Setiap kriteria dinormalkan (benefit: nilai dibagi maksimum; cost: minimum dibagi nilai), lalu dijumlahkan dengan bobot: arrival time 0,35, capacity 0,20, proven calls 0,20, evidence 0,15, gelombang 0,10.")],
+         [(348, 240, 1128, 166, "SHP", "PP C membutuhkan PCC", "Rekomendasi Ship H (0,802). Ship F memiliki skor lebih tinggi (0,904), tetapi tidak ada kapal yang tiba sebelum stok habis, sehingga planner memilih kapal tercepat."),
+          (348, 440, 1128, 166, "SHP", "PP B membutuhkan PCC", "Ship G terpilih dengan skor SAW tertinggi 0,876."),
+          (348, 640, 1128, 166, "SHP", "PP F membutuhkan PCC", "Ship Q terpilih (0,773). Kolom terakhir adalah risiko rusak 14 hari dari model Weibull."),
+          (348, 818, 670, 18, "GLB", "Cara membaca skor", "Bobot SAW: arrival 0,35, capacity 0,20, proven calls 0,20, data quality 0,15, wave 0,10. Skor tertinggi direkomendasikan.")],
          "Utility-based agent: pilihan kapal adalah alternatif dengan nilai utilitas tertinggi, dan seluruh perhitungannya terbuka untuk diperiksa manusia.")
 
     make("21-distribution.png", "data-distribution-regional-demand.png", "MENU · DISTRIBUTION", "Permintaan di tingkat wilayah",
          "Enterprise 3 (ekstensi prototipe): SQLite, REST port 8003, satuan sak 50 kg.",
-         [(356, 50, 1170, 56, "DST", "Identitas enterprise", "Distribution adalah ekstensi untuk memenuhi syarat empat enterprise. Teknologinya sengaja berbeda (SQLite, satuan sak) untuk menunjukkan heterogenitas."),
-          (356, 138, 770, 26, "DST", "Tujuh tab distribusi", "Regional Inventory, Distributor Orders, Regional Demand, Order Fulfillment, Distribution Performance, Stock Alerts, dan Agents."),
-          (356, 184, 1170, 346, "DST", "Permintaan mingguan per wilayah", "Setiap garis adalah satu wilayah (Banten, Jakarta, Bali, dan lainnya) dalam satuan sak. Distribution Agent memantau lonjakan dan mengirim sinyal ke Orchestrator, yang menormalkan satuannya menjadi ton (20 sak = 1 t).")],
+         [(348, 48, 1128, 110, "DST", "Identitas enterprise", "Distribution adalah ekstensi di luar proposal awal. Teknologinya sengaja berbeda (SQLite, satuan sak, 20 sak = 1 t) untuk menunjukkan heterogenitas."),
+          (348, 182, 612, 24, "DST", "Tujuh tab distribusi", "Regional Inventory, Distributor Orders, Regional Demand, Order Fulfillment, Distribution Performance, Stock Alerts, dan Agents."),
+          (348, 218, 1128, 320, "DST", "Permintaan mingguan per wilayah", "Heatmap dalam ribu sak: semakin gelap, semakin tinggi permintaan. Wilayah diurutkan dari rata-rata permintaan terbesar. Orchestrator menormalkan satuannya menjadi ton.")],
          "Interoperabilitas semantik: data dengan satuan dan format berbeda tetap dapat digabung karena Orchestrator menormalkannya.")
 
     make("22-supplier-procurement.png", "data-supplier-procurement-risk.png", "MENU · SUPPLIER & PROCUREMENT", "Risiko pasokan bahan baku",
          "Enterprise 4 (ekstensi prototipe): PostgreSQL dari ekspor CSV ERP, REST port 8004.",
-         [(356, 138, 830, 26, "SUP", "Tujuh tab pengadaan", "Supplier Overview, Raw Material Inventory, Procurement Orders, Supplier Performance, Supply Availability, Procurement Risk, dan Agents."),
-          (356, 184, 1170, 396, "SUP", "Risiko per material", "Procurement Agent menghitung cakupan pasokan setiap material (clinker, gypsum, limestone, fly ash, batu bara, kantong kertas) dan menandai material yang kritis bagi produksi. Hijau berarti risiko rendah."),
-          (356, 600, 1170, 300, "RED", "Saat pemasok terganggu", "Dalam skenario gangguan pemasok, ketersediaan clinker turun ke 30%. Agent mengusulkan pemasok alternatif, dan Orchestrator membatasi kapasitas produksi sehingga kuantitas dispatch ikut menyesuaikan.")],
+         [(348, 182, 665, 24, "SUP", "Tujuh tab pengadaan", "Supplier Overview, Raw Material Inventory, Procurement Orders, Supplier Performance, Supply Availability, Procurement Risk, dan Agents."),
+          (348, 218, 1128, 32, "SUP", "Kesimpulan risiko", "Saat ini semua material berisiko rendah. Pada skenario Supplier disruption, ketersediaan clinker turun ke 30% dan Orchestrator membatasi kapasitas produksi, sehingga kuantitas dispatch ikut menyesuaikan."),
+          (348, 256, 1128, 208, "SUP", "Risiko per material", "Procurement Agent menghitung coverage, days of supply, dan on-hand days untuk clinker, gypsum, limestone, fly ash, batu bara, dan kantong kertas. Clinker dan gypsum ditandai kritis bagi produksi."),
+          (348, 474, 1128, 20, "SKY", "Cara membaca coverage", "Coverage adalah kapasitas pemasok dibagi kebutuhan harian (maksimal 100%); 90+ days berarti pasokan masuk sudah menutup kebutuhan sehingga stok tidak turun.")],
          "Koordinasi lintas enterprise: masalah di hulu (pemasok) memengaruhi keputusan di hilir (dispatch kapal) melalui Orchestrator.")
 
-    make("23-architecture.png", "walk-arch.png", "MENU · ARCHITECTURE", "Arsitektur dan representasi enterprise",
-         "Halaman ini membaca langsung dari API setiap enterprise, sehingga isinya selalu sesuai dengan sistem yang berjalan.",
-         [(365, 140, 1142, 222, "GLB", "Diagram alur panggilan", "Kotak navy adalah Global Orchestrator (Dispatch Planner, Orchestrator, Narrator, Human approval). Panah padat adalah panggilan tugas A2A melalui HTTP dengan API key; panah putus-putus adalah hasil yang dikembalikan."),
-          (356, 384, 860, 22, "SKY", "Cara membaca panah", "Hasil keempat worker digabung sekali oleh Dispatch Planner, lalu diteruskan ke Narrator dan persetujuan manusia."),
-          (356, 462, 1160, 538, "MFG", "E_i = (U, M, D, A, P, G)", "Setiap enterprise dijelaskan dengan enam unsur: U pengguna dan peran, M modul aplikasi, D data lokal, A agent, P protokol dan API, G kebijakan berbagi data. Label PROPOSAL atau PROTOTYPE EXTENSION menunjukkan asalnya.")],
-         "Multi-Agent System lintas organisasi: setiap enterprise adalah lingkungan mandiri dengan data, agent, dan aturannya sendiri, dan hanya terhubung melalui protokol yang disepakati.")
+    make("23-architecture.png", "walk-arch.png", "MENU · ARCHITECTURE", "Arsitektur berlapis",
+         "Layer view: sepuluh agent tersebar di satu orchestrator dan empat API enterprise.",
+         [(343, 212, 1128, 120, "GLB", "People dan Dashboard :3000", "Semua peran menggunakan satu dashboard Streamlit."),
+          (583, 336, 712, 42, "HUM", "Dua kanal", "1 Alarm (push) dari agent ke manusia, 2 Ask the agents (chat) dari manusia ke agent."),
+          (355, 388, 1095, 105, "GLB", "Global Orchestrator :8000", "Orchestrator, Dispatch Planner, Narrator (Claude Haiku), dan persetujuan manusia."),
+          (790, 500, 230, 30, "SKY", "A2A over HTTP + API key", "Orchestrator memanggil agent di setiap enterprise melalui HTTP dengan kunci API."),
+          (353, 546, 1108, 180, "MFG", "Empat enterprise", "Manufacturer :8001 (PostgreSQL), Shipping :8002 (MongoDB, Open-Meteo), Distribution :8003 (SQLite), Supplier :8004 (PostgreSQL), masing-masing dengan agent sendiri."),
+          (353, 733, 1108, 110, "SHP", "Real world", "Sensor silo, GPS kapal, dan gelombang laut adalah sumber percept para agent.")],
+         "Multi-Agent System lintas organisasi: setiap enterprise E_i = (U, M, D, A, P, G) adalah lingkungan mandiri dengan data, agent, dan aturannya sendiri, dan hanya terhubung melalui protokol yang disepakati.")
 
     make("24-governance-rbac.png", "walk-gov-rbac.png", "MENU · GOVERNANCE & SECURITY", "Siapa boleh melakukan apa (RBAC)",
-         "Tab Roles menampilkan tujuh peran pengguna dan hak masing-masing.",
-         [(357, 138, 600, 32, "GLB", "Enam tab tata kelola", "Roles (RBAC), Data-sharing policies, Audit trail, API access logs, Authentication test, dan Guardrails."),
-          (357, 185, 410, 268, "GLB", "Peran dan halaman", "Setiap peran hanya melihat halaman yang relevan. Contoh: Marketing Planner hanya melihat Manufacturer dan beberapa tab saja."),
-          (948, 185, 360, 268, "HUM", "Hak menyetujui dan menjalankan", "Hanya Global Administrator, Manufacturer Manager, dan Shipping Manager yang dapat menyetujui dispatch dan menjalankan skenario. Peran lain melihat tombol Approve dalam keadaan nonaktif."),
-          (1308, 185, 218, 268, "SKY", "API key per peran", "Dashboard menggunakan kunci yang berbeda untuk setiap peran, sehingga API enterprise mengetahui siapa yang meminta data.")],
+         "Tab Roles (RBAC) menampilkan tujuh peran pengguna dan hak masing-masing.",
+         [(348, 165, 482, 24, "GLB", "Enam tab tata kelola", "Roles (RBAC), Data-sharing policies, Audit trail, API access logs, Authentication test, dan Guardrails."),
+          (348, 240, 800, 300, "GLB", "Peran dan halaman", "Setiap peran hanya melihat halaman dan tab yang relevan. Contoh: Marketing Planner hanya melihat Cement Manufacturing dengan lima tab."),
+          (1160, 240, 175, 300, "HUM", "Hak menyetujui", "Hanya Global Administrator, Manufacturer Manager, dan Shipping Manager yang dapat menyetujui dispatch dan menjalankan skenario."),
+          (1335, 240, 140, 300, "SKY", "API key per peran", "Setiap peran menggunakan kunci berbeda (ditampilkan tersamar)."),
+          (348, 600, 720, 125, "HUM", "Approval rules", "Agent hanya merekomendasikan; penolakan wajib disertai alasan, lalu planner menyusun ulang; audit log bersifat append-only.")],
          "Bounded autonomy dan akuntabilitas: wewenang manusia dan agent dibatasi sesuai peran, sehingga keputusan penting hanya diambil oleh pihak yang berhak.")
 
     make("25-governance-kebijakan-data.png", "walk-gov-policy.png", "MENU · GOVERNANCE & SECURITY", "Kebijakan berbagi data G_i",
          "Tab Data-sharing policies: setiap enterprise menentukan sendiri data apa yang boleh dibaca pihak lain.",
-         [(357, 183, 845, 22, "GLB", "Prinsip", "Contohnya, Orchestrator tidak dapat membaca harga dan margin mentah Manufacturer atau data mesin Shipping."),
-          (357, 222, 282, 248, "MFG", "Kebijakan Manufacturer", "global-orchestrator memperoleh scope agents, execute, dan read:shared, tetapi tidak finance. Portal enterprise lain hanya read:shared."),
-          (652, 222, 874, 214, "SHP", "Kebijakan tiga enterprise lain", "Shipping, Distribution, dan Supplier masing-masing memiliki daftar principal dan scope sendiri. Permintaan di luar scope ditolak dengan HTTP 403, dan kunci yang tidak valid ditolak dengan 401.")],
+         [(348, 200, 700, 18, "GLB", "Prinsip", "Orchestrator tidak dapat membaca harga dan margin mentah Manufacturer atau data mesin Shipping."),
+          (348, 250, 560, 212, "MFG", "Kebijakan Manufacturer", "global-orchestrator memperoleh agents, execute, read:shared, dan simulate, tetapi tidak finance. Portal Shipping dan Distribution hanya read:shared."),
+          (918, 250, 560, 182, "SHP", "Kebijakan Shipping", "read:internal hanya untuk global-admin dan shipping-portal; Manufacturer hanya read:shared."),
+          (348, 494, 1128, 182, "GLB", "Distribution dan Supplier", "Masing-masing memiliki daftar caller dan scope sendiri. Permintaan di luar scope ditolak dengan HTTP 403, dan kunci yang tidak valid ditolak dengan 401.")],
          "Kepercayaan antar-organisasi: kerja sama agent tidak membutuhkan berbagi seluruh data, cukup scope minimal yang ditegakkan oleh kode di setiap API.")
 
 
