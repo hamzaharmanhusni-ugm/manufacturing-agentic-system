@@ -119,7 +119,7 @@ def architecture():
     s.rect(1050, 376, 230, 92, "#fff8ec", ENT["HUM"], 2)
     robot(s, 1084, 420, ENT["HUM"], 0.7, human=True)
     s.text(1116, 404, "Human approval", 15, 700)
-    s.text(1116, 426, ["Box 8: Approve atau", "Reject per keputusan"], 13, 400, MUTED, ls=17)
+    s.text(1116, 426, ["Box 10: Approve atau", "Reject per keputusan"], 13, 400, MUTED, ls=17)
     s.rect(1300, 376, 240, 92, "#fff", RULE)
     s.text(1316, 400, "Layanan pendukung", 14, 700)
     s.text(1316, 420, ["jam Live World dan alur cerita", "event bus, audit trail, KPI", "RBAC dan notifikasi"], 12.5, 400, MUTED, ls=16)
@@ -177,10 +177,10 @@ def loop():
     steps = [
         ("1", "EVENT", "Sensor IIoT: silo PP C 24%", ["aturan < 25% memicu event", "badai, pemasok, lonjakan"], "GLB", "Perceive"),
         ("2", "PLAN", "Orchestrator Agent", ["menyusun task plan", "memilih agent yang dipanggil"], "GLB", "Reason"),
-        ("3", "WORK", "4 agent bekerja paralel", ["Stock, Forecast, Priority (MFG)", "Fleet Tracking (SHP)"], "MFG", "Reason"),
-        ("4", "DECIDE", "Dispatch Planner Agent", ["filter keras, SAW, greedy", "kapal terbaik per plant"], "GLB", "Reason"),
-        ("5", "EXPLAIN", "Narrator Agent", ["kalimat dari angka terverifikasi", "LLM opsional, dijaga"], "GLB", "Reason"),
-        ("6", "ACT", "Manusia menyetujui (Box 8)", ["Approve atau Reject", "jam menunggu tanda tangan"], "HUM", "Act"),
+        ("3", "WORK", "6 agent bekerja paralel", ["Stock, Forecast, Priority (MFG)", "Fleet, Voyage Weather (SHP), Procurement"], "MFG", "Reason"),
+        ("4", "DECIDE", "Dispatch Planner Agent", ["veto, slack, SAW + cek AHP", "kapal terbaik per plant"], "GLB", "Reason"),
+        ("5", "EXPLAIN", "Narrator Agent", ["kalimat dari angka terverifikasi", "Claude Haiku, penjaga angka"], "GLB", "Reason"),
+        ("6", "ACT", "Manusia menyetujui (Box 10)", ["Approve atau Reject", "jam menunggu tanda tangan"], "HUM", "Act"),
         ("7", "WORLD", "Kapal berlayar, silo terisi", ["Shipping /assignments", "Manufacturer /incoming"], "SHP", "Act"),
     ]
     pos = []
@@ -221,16 +221,16 @@ def loop():
 
 # ------------------------------------------------------------------ 3 agent roster
 ROSTER = [
-    ("Orchestrator Agent", "GLB", "Koordinator", "event sensor, cuaca, pemasok", "menyusun task plan, memilih agent", "memanggil 4 agent paralel, menggabungkan hasil"),
+    ("Orchestrator Agent", "GLB", "Koordinator", "event sensor, cuaca, pemasok", "menyusun task plan, memilih agent", "memanggil 6 agent paralel, menggabungkan hasil"),
     ("Stock Monitoring Agent", "MFG", "Reaktif + model-based", "level 22 silo, dead stock, kedatangan", "usable stock, days of cover, ARIMA", "low-stock event, dikirim sekali"),
     ("ML Forecasting Agent", "MFG", "Learning agent", "riwayat penjualan 400 hari, S&OP", "LightGBM quantile, TFT challenger", "forecast 14 hari P10/P50/P90, WAPE"),
     ("Demand & Priority Agent", "MFG", "Utility-based", "forecast, stock-out, harga, margin", "grade 1 sampai 5, bobot Pers. 14", "ranking packing plant"),
     ("Fleet Tracking Agent", "SHP", "Model-based + learning", "GPS 19 kapal, cuaca, riwayat voyage", "geofence, DBSCAN, RF ETA, Weibull", "ketersediaan armada, peringatan risiko"),
-    ("Dispatch Planner Agent", "GLB", "Deliberatif, utility-based", "ranking plant, opsi kapal, stok port", "filter keras, SAW, greedy", "rencana dispatch dan 3 alternatif"),
-    ("Narrator Agent", "GLB", "LLM explainer", "angka yang sudah diverifikasi", "template atau LLM dengan penjaga angka", "penjelasan di Box 7"),
+    ("Dispatch Planner Agent", "GLB", "Deliberatif, utility-based", "ranking plant, opsi kapal, stok port", "veto, slack, SAW, cek AHP, greedy", "rencana dispatch dan alternatif"),
+    ("Narrator Agent", "GLB", "LLM explainer", "angka yang sudah diverifikasi", "template atau LLM dengan penjaga angka", "penjelasan di Box 9"),
     ("Distribution Agent", "DST", "Reaktif (ekstensi)", "stok regional, pesanan distributor", "pesanan berisiko, lonjakan", "sinyal permintaan ke orchestrator"),
     ("Procurement Agent", "SUP", "Deliberatif (ekstensi)", "stok clinker, PO, pemasok", "cakupan pasokan, pemasok alternatif", "faktor kapasitas produksi"),
-    ("Human approver", "HUM", "Human in the loop", "rencana, narasi, peringatan", "penilaian manusia sesuai peran", "Approve atau Reject di Box 8"),
+    ("Human approver", "HUM", "Human in the loop", "rencana, narasi, peringatan", "penilaian manusia sesuai peran", "Approve atau Reject beralasan di Box 10"),
 ]
 
 
