@@ -613,14 +613,11 @@ def compute_kpis(force=False):
         return _kpi_cache["v"]
     k = {"data": "synthetic, computed live from enterprise APIs"}
     try:
-        plants = call("manufacturer", "GET", "/plants")
+        reqs = [("manufacturer", "/plants"), ("manufacturer", "/forecast/metrics"), ("shipping", "/vessels"), ("shipping", "/models"),
+                ("shipping", "/voyages"), ("distribution", "/regions"), ("supplier", "/materials")]
+        with ThreadPoolExecutor(max_workers=len(reqs)) as pool:  # independent reads: fetch in parallel, not one after another
+            plants, fm, vessels, models, voyages, regions, mats = pool.map(lambda r: call(r[0], "GET", r[1]), reqs)
         series = [s for p in plants for s in p["series"]]
-        fm = call("manufacturer", "GET", "/forecast/metrics")
-        vessels = call("shipping", "GET", "/vessels")
-        models = call("shipping", "GET", "/models")
-        voyages = call("shipping", "GET", "/voyages")
-        regions = call("distribution", "GET", "/regions")
-        mats = call("supplier", "GET", "/materials")
         active = [v for v in vessels if v["mode"] in ("laden",) or v["assigned_plant"]]
         hist = sum(v["onTime"] for v in voyages) / len(voyages)
         delayed = sum(1 for v in vessels if v["delay_hours"] > 0)
@@ -665,20 +662,26 @@ def health():
     return {"service": "global-orchestrator", "status": "ok", "ts": now()}
 
 
+def _health(e):
+    t0 = time.perf_counter()
+    try:
+        r = httpx.get(url(e) + "/health", timeout=3)
+        return ("online" if r.is_success else "degraded"), r.status_code, round((time.perf_counter() - t0) * 1000, 1)
+    except httpx.HTTPError:
+        return "offline", 0, round((time.perf_counter() - t0) * 1000, 1)
+
+
 @app.get("/ecosystem")
 def ecosystem():
     out = []
+    with ThreadPoolExecutor(max_workers=len(ENTERPRISES)) as pool:
+        checks = dict(zip(ENTERPRISES, pool.map(_health, ENTERPRISES)))
     for e in ENTERPRISES:
-        t0 = time.perf_counter()
-        try:
-            r = httpx.get(url(e) + "/health", timeout=3)
-            st, code = ("online" if r.is_success else "degraded"), r.status_code
-        except httpx.HTTPError:
-            st, code = "offline", 0
+        st, code, ms = checks[e]
         last = SYNC[e]["last_ok"]
         age = (datetime.now() - datetime.fromisoformat(last)).total_seconds() if last else None
         out.append({"enterprise": e, "name": SERVICES[e]["name"], "port": SERVICES[e]["port"], "status": st, "api_status": code,
-                    "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
+                    "latency_ms": ms,
                     "sync": "synced" if age is not None and age < 300 else ("stale" if last else "not synced"),
                     "last_communication": last, "last_error": SYNC[e]["last_error"],
                     "agents": [a["name"] for a in AGENTS.values() if a["host"] == e],

@@ -260,6 +260,7 @@ ID = {
     "days left": "hari tersisa", "d": "h", "label = days of stock left": "label = sisa hari stok",
     "Vessel, outline = state (blue sailing loaded, grey empty, orange loading, light grey maintenance)": "Kapal, warna garis tepi = keadaan (biru berlayar bermuatan, abu-abu kosong, oranye memuat, abu-abu muda perawatan)",
     "Dashed blue line = loaded vessel to its packing plant": "Garis biru putus-putus = kapal bermuatan menuju packing plant tujuannya",
+    "for this role": "untuk peran ini",
 }
 
 

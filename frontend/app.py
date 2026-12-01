@@ -34,18 +34,29 @@ pages = {
 }
 nav = st.navigation(pages)
 
+# Top bar: notifications and profile sit at the top right, where people look for them.
+notes = get("orchestrator", "/notifications") or []
+st.session_state.setdefault("role", "Global Administrator")
+st.session_state.setdefault("lang", "English")
+mine = [n for n in notes if st.session_state.role == "Global Administrator" or n["role"] == st.session_state.role]
+with st.container(key="topbar", horizontal=True, horizontal_alignment="right", gap="small"):
+    with st.container(key="bell", width="content"):
+        with st.popover(str(len(mine)) if mine else " ", icon=":material/notifications:"):
+            tone = {"critical": "fail", "warning": "wait", "info": "live"}
+            rows = "".join(
+                f'<div class="nt-row"><span class="mk m-{tone.get(n["severity"], "appr")}"></span><div class="nt-body">'
+                f'<div class="nt-text">{ui.e(n["text"])}</div>'
+                f'<div class="nt-meta">{ui.e(n["channel"])} · {ui.e(n["role"])} · {ui.hhmmss(n["ts"])}</div></div></div>'
+                for n in mine[:12])
+            st.markdown(f'<div class="ntf"><div class="nt-head"><span>{T("Notifications")}</span>'
+                        f'<span class="nt-count">{len(mine)} {T("for this role")}</span></div>'
+                        + (rows or f'<div class="nt-empty">{T("No notifications for this role.")}</div>') + '</div>', unsafe_allow_html=True)
+            st.page_link("views/alert_history.py", label=T("Open Alert history"), icon=":material/arrow_forward:")
+    with st.container(key="profile", width="content"):
+        with st.popover(st.session_state.role, icon=":material/account_circle:"):
+            st.selectbox(T("Signed in as"), list(ROLES), key="role", help="Role simulation: each role sees only what its enterprise policy shares")
+            st.segmented_control(T("Language"), ["English", "Bahasa Indonesia"], key="lang")
 with st.sidebar:
-    st.segmented_control(T("Language"), ["English", "Bahasa Indonesia"], key="lang", default="English")
-    st.selectbox(T("Signed in as"), list(ROLES), key="role", help="Role simulation: each role sees only what its enterprise policy shares")
-    notes = get("orchestrator", "/notifications") or []
-    mine = [n for n in notes if st.session_state.role == "Global Administrator" or n["role"] == st.session_state.role]
-    with st.popover(f"{T('Notifications')} ({len(mine)})", icon=":material/notifications:", use_container_width=True):
-        if not mine:
-            st.caption(T("No notifications for this role."))
-        for n in mine[:15]:
-            st.markdown(f'<div class="notice {"critical" if n["severity"] == "critical" else ("info" if n["severity"] == "info" else "")}">'
-                        f'<span class="t">{ui.e(n["channel"])} to {ui.e(n["role"])}</span><br>{ui.e(n["text"])}'
-                        f'<div class="subtle">{ui.hhmmss(n["ts"])}</div></div>', unsafe_allow_html=True)
     alarms.watch()
 
 nav.run()

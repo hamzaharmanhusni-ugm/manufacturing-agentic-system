@@ -15,7 +15,7 @@ CSS = """
   --act:#0f766e; --act-h:#115e59; --act-tint:#e6f4f1; --live:#0369a1; --live-fill:#0284c7; --live-tint:#e0f2fe;
   --alarm:#dc2626; --alarm-ink:#b91c1c; --alarm-tint:#fef2f2; --ok:#15803d; --ok-tint:#ecfdf3; --wait:#b45309; --wait-tint:#fffbeb;
   --appr:#6d28d9; --appr-tint:#f3f0ff; --hl:#fff7e0;
-  --r:12px; --r-sm:8px;
+  --r:14px; --r-sm:9px;
   --sh: 0 1px 2px rgba(15,27,45,.06), 0 4px 14px rgba(15,27,45,.05);
   --sh-lift: 0 2px 4px rgba(15,27,45,.08), 0 10px 28px rgba(3,105,161,.16);
 }
@@ -29,16 +29,43 @@ h3 {font-size:1.02rem !important;}
 a {text-underline-offset:3px; color:var(--act);}
 :focus-visible {outline:2px solid var(--act) !important; outline-offset:2px;}
 
-/* page head */
-.ph {padding:8px 0 4px; margin-bottom:18px;}
-.ph .tl {display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px;}
-.ph .sub {font-size:.9rem; color:var(--ink2); margin-top:4px; max-width:78ch;}
-.ph .flag {font-size:.72rem; font-weight:650; color:var(--wait); background:var(--wait-tint); border-radius:999px; padding:3px 10px; white-space:nowrap; line-height:1.4;}
-.ph h1 {font-size:1.75rem !important; line-height:1.3 !important; overflow:visible;}
+/* page head: deep harbour-navy band with a serif title */
+.ph {position:relative; padding:26px 30px 22px; margin:0 0 22px; border-radius:16px; color:#e8f0f6; overflow:hidden;
+     background:#0c2233; box-shadow:0 8px 24px rgba(12,34,51,.16);}
+.ph .tl {display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px;}
+.ph h1 {font-family:Fraunces, Georgia, serif !important; font-size:2.05rem !important; font-weight:600 !important; line-height:1.2 !important;
+        letter-spacing:-0.01em; color:#fff !important; overflow:visible;}
+.ph .sub {font-size:.93rem; color:#b9cddb; margin-top:8px; max-width:80ch;}
+.ph .flag {font-size:.7rem; font-weight:650; color:#f3dfb8; background:rgba(201,164,106,.16); border:1px solid rgba(201,164,106,.45);
+           border-radius:999px; padding:2px 10px; white-space:nowrap; line-height:1.4;}
+
+/* top bar: notifications and profile, fixed at the top right like any web app */
+.st-key-topbar {position:fixed; top:12px; right:64px; z-index:999991; width:auto !important; gap:8px !important;}
+.st-key-topbar button {background:#fff !important; border:1px solid var(--rule) !important; border-radius:999px !important;
+     box-shadow:0 1px 3px rgba(15,27,45,.08); min-height:36px; padding:2px 14px !important; font-weight:600;}
+.st-key-topbar button:hover {border-color:var(--act) !important;}
+.st-key-topbar [data-testid="stPopoverButton"] div[aria-hidden="true"] {display:none;}  /* no chevron: these are menus, not selects */
+.st-key-bell button {padding:2px 10px !important; min-width:40px;}
+.st-key-bell button [data-testid="stMarkdownContainer"] p {background:var(--alarm); color:#fff; font-size:.68rem; font-weight:700; line-height:1;
+     min-width:18px; padding:3px 5px; border-radius:999px; text-align:center; margin:0 0 0 -2px;}
+/* notification panel (the popover body is rendered in a portal, so it is found by its content) */
+[data-testid="stPopoverBody"]:has(.ntf) {width:380px; background:#fff; border:1px solid var(--rule); border-radius:12px;
+     box-shadow:0 12px 32px rgba(15,27,45,.16); padding:6px 6px 4px;}
+.ntf .nt-head {display:flex; justify-content:space-between; align-items:baseline; padding:6px 10px 10px; border-bottom:1px solid var(--rule);}
+.ntf .nt-head span:first-child {font-family:Fraunces, Georgia, serif; font-size:1.05rem; font-weight:600; color:var(--ink);}
+.ntf .nt-count {font-size:.75rem; color:var(--ink3);}
+.ntf .nt-row {display:flex; gap:10px; align-items:flex-start; padding:10px; border-bottom:1px solid var(--rule2);}
+.ntf .nt-row .mk {margin-top:6px;} .ntf .m-live {background:var(--live-fill);}
+.ntf .nt-text {font-size:.88rem; color:var(--ink); line-height:1.4;}
+.ntf .nt-meta {font-size:.74rem; color:var(--ink3); margin-top:2px;}
+[data-testid="stPopoverBody"]:has(.ntf) [data-testid="stPageLink"] a {background:transparent !important; padding:8px 10px;}
+[data-testid="stPopoverBody"]:has(.ntf) [data-testid="stPageLink"] a span, [data-testid="stPopoverBody"]:has(.ntf) [data-testid="stPageLink"] a p {color:var(--act) !important; font-weight:600;}
+.ntf .nt-empty {padding:18px 10px; font-size:.86rem; color:var(--ink3);}
+[data-testid="stHeader"] {background:transparent;}
 
 /* section head */
 .sec {display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:26px 0 0; margin-bottom:12px;}
-.sec .t {font-size:1.08rem; font-weight:700; color:var(--ink); letter-spacing:-0.01em;}
+.sec .t {font-family:Fraunces, Georgia, serif; font-size:1.22rem; font-weight:600; color:var(--ink); letter-spacing:-0.01em;}
 .sec .c {font-size:.8rem; color:var(--ink3); text-align:right;}
 
 /* KPI band: one panel, fields divided by hairlines */
@@ -46,7 +73,7 @@ a {text-underline-offset:3px; color:var(--act);}
 .ledger .f {padding:12px 16px; border-left:1px solid var(--rule); min-width:0;}
 .ledger .f:first-child {border-left:0;}
 .lbl {font-size:.74rem; font-weight:600; color:var(--ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.ledger .v {display:block; font-size:1.55rem; font-weight:750; line-height:1.2; color:var(--ink); letter-spacing:-0.02em; white-space:nowrap; margin:2px 6px 1px 0;}
+.ledger .v {display:block; font-family:Fraunces, Georgia, serif; font-size:1.7rem; font-weight:600; line-height:1.2; color:var(--ink); letter-spacing:-0.02em; white-space:nowrap; margin:2px 6px 1px 0;}
 .ledger .s {display:block; font-size:.74rem; color:var(--ink3); white-space:normal; line-height:1.3;}
 .ledger .f.bad .v {color:var(--alarm-ink);} .ledger .f.warn .v {color:var(--wait);} .ledger .f.appr .v {color:var(--appr);}
 
@@ -188,7 +215,8 @@ table.rt td {white-space:nowrap;} table.rt td:last-child {white-space:normal; mi
 /* sidebar */
 section[data-testid="stSidebar"] [data-testid="stNavSectionHeader"] {color:#7fa3ba; font-size:.78rem; text-transform:none; letter-spacing:0; font-weight:650;}
 section[data-testid="stSidebar"] a[data-testid="stSidebarNavLink"] {border-radius:var(--r-sm) !important;}
-section[data-testid="stSidebar"] a[aria-current="page"] {background:#14435a !important;}
+section[data-testid="stSidebar"] a[aria-current="page"] {background:#17465f !important;}
+section[data-testid="stSidebar"] a[aria-current="page"] span {color:#fff !important; font-weight:650;}
 section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {color:#a7c0d0;}
 /* ponytail: brand drawn in the sidebar header via CSS so it sits above the page nav without an image logo */
 section[data-testid="stSidebar"] [data-testid="stLogoSpacer"] {display:flex; flex-direction:column; justify-content:center; min-width:0; flex:1 1 auto;}

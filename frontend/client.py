@@ -18,7 +18,7 @@ def _headers():
     return {"X-API-Key": ROLES[role()]["key"], "X-User-Role": role()}
 
 
-@st.cache_data(ttl=3, show_spinner=False)
+@st.cache_data(ttl=10, show_spinner=False)  # writes clear it (post), so 10 s only delays clock-driven changes
 def _get(service, path, headers_key):
     r = httpx.get(url(service) + path, headers=dict(headers_key), timeout=60)
     if r.status_code in (401, 403):
