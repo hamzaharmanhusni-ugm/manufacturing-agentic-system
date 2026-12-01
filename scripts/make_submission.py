@@ -21,12 +21,15 @@ Dikemas: {date.today():%d-%m-%Y}
 ISI
 01_Laporan       Laporan ringkas (DOCX dan PDF): landasan teori, perancangan, demonstrasi aplikasi,
                  pengujian, dan proses agentic coding.
-02_Presentasi    Slide presentasi kelas (PPTX dan PDF) beserta catatan pembicara.
+02_Presentasi    Slide presentasi kelas v3 (PPTX dan PDF) beserta catatan pembicara, dan folder naskah:
+                 PDF naskah per anggota (naskah, konsep, pertanyaan dosen, glosarium) dan PDF gabungan latihan.
 03_Source_Code   Kode sumber lengkap: 4 API enterprise, Global Orchestrator, dashboard Streamlit,
                  decision engine, model ML, data sintetis, uji otomatis, agent dan skill Claude Code.
 04_Dokumentasi   Arsitektur, dokumentasi API, panduan pengguna, skrip demo, proses agentic coding,
                  peta kode agent (SVG), diagram arsitektur, skema sistem,
                  ilustrasi agent, dan tangkapan layar aplikasi.
+05_Penjelasan_Agentic  Gambar beranotasi setiap langkah demo dan menu, dengan BACA_DULU.md.
+06_Video         Video pengantar sistem (MP4, sekitar 63 detik) dan subtitle SRT.
 
 MENJALANKAN (Windows, Python 3.10 atau lebih baru)
   cd 03_Source_Code
@@ -37,7 +40,7 @@ MENJALANKAN (Windows, Python 3.10 atau lebih baru)
   Uji: .venv\\Scripts\\python -m pytest -q tests  dan  .venv\\Scripts\\python scripts\\smoke_test.py
 
 DEMO YANG DISARANKAN
-  Halaman "Live Operations 3D": Reset story, kecepatan 2 h/s, Play, lalu Approve pada strip Box 8.
+  Halaman "Live Operations 3D": Reset story, kecepatan 2 h/s, Play, lalu Approve pada kotak persetujuan (Box 10).
   Urutan lengkap ada di 04_Dokumentasi/demo-script.md.
 
 REPOSITORI PUBLIK
@@ -48,7 +51,7 @@ CATATAN
   Aset pihak ketiga dan lisensinya tercantum di 03_Source_Code/frontend/static/THIRD_PARTY.md.
 """
 
-DOCS = ["README.md", "ROADMAP.md", "docs/architecture.md", "docs/api.md", "docs/user-guide.md",
+DOCS = ["README.md", "docs/ROADMAP.md", "docs/architecture.md", "docs/api.md", "docs/user-guide.md",
         "docs/demo-script.md", "docs/agentic-coding-process.md", "docs/public-api-research.md", "docs/agent-code-map.svg"]
 
 
@@ -59,8 +62,12 @@ def main():
         for f in sorted((ROOT / "docs" / "report").glob("Laporan-*.*")):
             if f.suffix.lower() in (".docx", ".pdf"):
                 z.write(f, f"01_Laporan/{f.name}")
-        for f in sorted((ROOT / "docs" / "presentation").glob("Manufacturing-Agentic-System*.*")):
+        for f in sorted((ROOT / "docs" / "presentation").glob("Manufacturing-Agentic-System-v3.*")):
             z.write(f, f"02_Presentasi/{f.name}")
+        for f in sorted((ROOT / "docs" / "presentation" / "naskah").glob("*.pdf")):
+            z.write(f, f"02_Presentasi/naskah/{f.name}")
+        for f in (ROOT / "video" / "video-pengantar.mp4", ROOT / "video" / "video-pengantar.srt"):
+            z.write(f, f"06_Video/{f.name}")
         with zipfile.ZipFile(io.BytesIO(archive)) as src:
             for info in src.infolist():
                 # ponytail: docs media already sit in 01/02/04, skip the duplicate copy inside the source tree
@@ -79,7 +86,7 @@ def main():
         names = z.namelist()
     tops = sorted({n.split("/")[0] for n in names})
     print(f"wrote {OUT} ({OUT.stat().st_size / 1e6:.1f} MB, {len(names)} files): {', '.join(tops)}")
-    missing = [d for d in ("01_Laporan", "02_Presentasi") if d not in tops]
+    missing = [d for d in ("01_Laporan", "02_Presentasi", "06_Video") if d not in tops]
     if missing:
         print("WARNING: missing", missing)
 

@@ -4,9 +4,9 @@ Suara: kloning profesional "Hamzah Aijen (PVC)". Satu berkas audio per adegan.
 
 | # | Adegan | Narasi | Visual |
 |---|---|---|---|
-| 1 | Pembuka | Setiap hari, sembilan packing plant menjual semen ke pelanggan. Satu silo kosong berarti truk pulang tanpa muatan. | Peta Indonesia, sembilan titik plant menyala satu per satu; satu silo menurun ke merah |
-| 2 | Masalah | Keputusan kapal mana berangkat ke mana sering diambil dari spreadsheet, telepon, dan perkiraan. | Teks kinetik tiga kata kunci, lalu memudar |
-| 3 | Sistem | Manufacturing Agentic System menghubungkan empat perusahaan: produsen semen, pelayaran, distribusi, dan pemasok. Sepuluh agent bekerja di dalam sistem masing-masing. | Gambar arsitektur 10 agent, empat blok enterprise menyala |
+| 1 | Pembuka | Setiap hari, sembilan packing plant menjual semen ke pelanggan. Satu silo kosong berarti truk pulang tanpa muatan. | Peta asli Live Operations, lalu kamera mendekat ke PP C yang kritis |
+| 2 | Masalah | Keputusan kapal mana berangkat ke mana sering diambil dari spreadsheet, telepon, dan perkiraan. | Teks kinetik tiga kata kunci, lalu dicoret |
+| 3 | Sistem | Manufacturing Agentic System menghubungkan empat perusahaan: produsen semen, pelayaran, distribusi, dan pemasok. Sepuluh agent bekerja di dalam sistem masing-masing. | Diagram yang tumbuh: Global Orchestrator, empat enterprise muncul saat disebut, lalu 10 agent |
 | 4 | Jalur 1: alarm | Saat silo PP C turun ke dua puluh persen, agent bergerak tanpa diminta. Mereka memprediksi kapan stok habis, mencari kapal terdekat, membaca ramalan ombak, lalu mengirim alarm yang sudah berisi jawabannya. | Rekaman Live Operations: sensor memicu agent, kapal di peta, alarm muncul |
 | 5 | Keputusan | Kode memilih kapal dengan metode SAW dan pemeriksaan bobot AHP. Claude menjelaskan alasannya. Manusia menyetujui, atau menolak dengan alasan, dan rencana dihitung ulang. | Rencana dispatch, kotak Approval, tombol Approve |
 | 6 | Jalur 2: chat | Ada pertanyaan lain? Tanyakan langsung. Claude memanggil agent dan menjawab hanya dengan angka dari agent. | Rekaman Tanya agent |

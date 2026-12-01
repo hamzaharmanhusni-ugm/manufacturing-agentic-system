@@ -40,7 +40,7 @@ Status per 1 Desember 2026. Tanda `[x]` berarti selesai dan sudah diuji, `[ ]` b
 - [x] Satu putaran perbaikan dari kedua audit
 - [x] Gambar arsitektur baru dari ChatGPT di halaman Arsitektur (10 agent termasuk Voyage Weather, dua jalur informasi, Claude Haiku, Open-Meteo); bagian lain yang butuh gambar juga dibuat dengan ChatGPT
 - [x] Putaran konfirmasi panel persona; temuan sisa diperbaiki (narasi bocor, sesi chat uji, teks panduan Live Ops)
-- [ ] Tangkapan layar ulang semua halaman, lalu PPT v3 dibangun ulang
+- [x] Tangkapan layar ulang semua halaman, lalu PPT v3 dibangun ulang
 
 ## Fase 3. Verifikasi alur
 - [x] Jalankan ulang stack dengan backend baru
@@ -50,16 +50,16 @@ Status per 1 Desember 2026. Tanda `[x]` berarti selesai dan sudah diuji, `[ ]` b
 - [x] Smoke test semua endpoint dan tangkapan layar setiap halaman (EN dan ID)
 
 ## Fase 4. Presentasi (PPT v3)
-- [ ] Alur cerita: masalah, konsep agentic, arsitektur, 10 agent, dua jalur informasi, keputusan, hasil, penutup
-- [ ] Metode setiap agent dan alasannya (LightGBM, TFT, Random Forest, ARIMA, Weibull, DBSCAN, SAW, AHP, Haiku, Open-Meteo)
-- [ ] Tangkapan layar aplikasi terbaru dan ikon agent
-- [ ] Pemeriksaan visual setiap slide
+- [x] Alur cerita: masalah, konsep agentic, arsitektur, 10 agent, dua jalur informasi, keputusan, hasil, penutup
+- [x] Metode setiap agent dan alasannya (LightGBM, TFT, Random Forest, ARIMA, Weibull, DBSCAN, SAW, AHP, Haiku, Open-Meteo)
+- [x] Tangkapan layar aplikasi terbaru dan ikon agent
+- [x] Pemeriksaan visual setiap slide
 
 ## Fase 5. Naskah dan materi bacaan (PDF)
-- [ ] Pembagian tugas 4 anggota beserta urutan slide dan durasi
-- [ ] PDF per anggota: naskah, konsep yang perlu dikuasai, pertanyaan dosen dan jawabannya
-- [ ] Glosarium istilah produksi dan operasional semen di setiap PDF
-- [ ] PDF gabungan untuk latihan bersama
+- [x] Pembagian tugas 4 anggota beserta urutan slide dan durasi
+- [x] PDF per anggota: naskah, konsep yang perlu dikuasai, pertanyaan dosen dan jawabannya
+- [x] Glosarium istilah produksi dan operasional semen di setiap PDF
+- [x] PDF gabungan untuk latihan bersama
 
 Pembahasan 10 agent dan metodenya dibagi ke keempat anggota, sesuai urutan alur kerja sistem.
 
@@ -73,19 +73,22 @@ Pembahasan 10 agent dan metodenya dibagi ke keempat anggota, sesuai urutan alur 
 Setiap anggota juga membaca ringkasan metode milik anggota lain, karena pertanyaan dosen bisa diarahkan ke siapa pun.
 
 ## Fase 6. Dokumen dan penyerahan
-- [ ] Perbarui laporan Word (fitur baru, metode keputusan) dan folder Penjelasan Agentic
-- [ ] Commit dan push ke GitHub (`main` dan `docs`), `.env` tidak ikut (titik simpan Fase 1 sampai 3 sudah di-push: 16db3e6)
-- [ ] Susun ulang ZIP pengumpulan dan salin ke folder Tugas Agentic
+- [x] Perbarui laporan Word (fitur baru, metode keputusan) dan folder Penjelasan Agentic
+- [x] Commit dan push ke GitHub (`main` dan `docs`), `.env` tidak ikut (titik simpan Fase 1 sampai 3 sudah di-push: 16db3e6)
+- [x] Susun ulang ZIP pengumpulan dan salin ke folder Tugas Agentic
 
 ## Fase 7. Video pengantar sistem (motion video)
 - [x] Kaji daftar skill video Claude (awesome-claude-video-skills) dan pilih gaya serta alat terbaik
   - Keputusan: HyperFrames (HTML + GSAP, render deterministik), karena sudah terpasang dan sudah teruji pada alur konten Aijen bersama ElevenLabs. Alternatif yang dikaji: Remotion (React, perlu build), explainroo (TTS lokal Kokoro, bukan suara kloning).
   - Gaya: product explainer dengan tangkapan layar asli, diagram beranimasi, kinetic text; visual mendarat tepat pada kata kunci narasi; caption per kata dari transkrip ElevenLabs.
-  - Suara: "Hamzah Aijen (PVC)", model eleven_v4, stability 0,35, style 0,45, speed 1,0. Kuota terbatas: satu versi uji dulu.
-- [ ] Naskah video pengantar 60 sampai 90 detik: masalah, sistem agentic, dua jalur informasi, hasil
-- [ ] Sulih suara ElevenLabs dengan suara kloning profesional milik sendiri (kunci dari folder Konten Aijen, tidak dicetak, tidak di-commit)
-- [ ] Storyboard, animasi, dan cuplikan layar aplikasi terbaru
-- [ ] Render MP4, subtitle, dan pemeriksaan visual setiap adegan
+  - Praktik yang diadopsi dari agent-video-toolkit dan saas-product-demo-video: sulih suara per adegan, durasi adegan mengikuti suara, caption dari timing kata ElevenLabs, musik latar di bawah suara, pemeriksaan contact sheet.
+  - Suara: "Hamzah Aijen (PVC)", model eleven_multilingual_v2 (endpoint with-timestamps), stability 0,55, similarity 0,8, style 0,15, speed 1,0. Lebih tenang dari pengaturan iklan Aijen karena domain bisnisnya berbeda; versi uji adegan 1 disetujui owner.
+  - Musik: "Shoulder Closures" (Gunnar Olsen, pustaka bebas hak cipta dari folder Aset Editing Video) pada volume 0,13; swoosh di pergantian adegan dan bunyi UI lembut saat penanda muncul.
+  - Hasil: `video/video-pengantar.mp4` (sekitar 63 detik, 1920x1080, 30 fps) dan `video/video-pengantar.srt`; dibangun ulang dengan `python video/tts.py`, `python video/build_film.py`, lalu `npx hyperframes render` di `video/film`.
+- [x] Naskah video pengantar 60 sampai 90 detik: masalah, sistem agentic, dua jalur informasi, hasil
+- [x] Sulih suara ElevenLabs dengan suara kloning profesional milik sendiri (kunci dari folder Konten Aijen, tidak dicetak, tidak di-commit)
+- [x] Storyboard, animasi, dan cuplikan layar aplikasi terbaru
+- [x] Render MP4, subtitle, dan pemeriksaan visual setiap adegan
 
 ## Fase 8. Opsional (setelah penyerahan)
 - [ ] Deploy: satu container Docker (Railway, Render, atau Hugging Face Spaces); basis data ke Supabase/Neon dan MongoDB Atlas
