@@ -134,15 +134,17 @@ live_docket()
 # Supply chain -------------------------------------------------------------------------------
 ui.section("Supply chain", "packing plant stock and the live fleet")
 if ui.check(vessels):
+    v = pd.DataFrame(vessels)
     # Same pins, ship icon and colours as Live Operations, as a snapshot of the live world (/world), so both maps read the same.
     livemap.show(world_full)
     dot = lambda c, r="50%": f'<span style="display:inline-block;width:10px;height:10px;border-radius:{r};background:{c};margin-right:6px;vertical-align:-1px"></span>'
     st.markdown('<div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:2px 0 14px;font-size:.8rem;color:#3b4a63">'
                 f'<span><b>{T("Packing plant")}</b> ({T("label = days of stock left")}): {dot("#15803d")}{T("Safe")} {dot("#b45309")}{T("Watch")} {dot("#dc2626")}{T("Critical")}</span>'
                 f'<span>{dot("#0c2233", "2px")}{T("Factory main silos (load port)")}</span>'
-                f'<span>⛴ {T("Vessel, outline = state (blue sailing loaded, grey empty, orange loading, light grey maintenance)")}</span>'
+                f'<span><img src="/app/static/icons/ship.png" alt="" style="width:16px;height:16px;vertical-align:-3px;margin-right:6px">{T("Vessel, outline = state (blue sailing loaded, grey empty, orange loading, light grey maintenance)")}</span>'
                 f'<span>{T("Dashed blue line = loaded vessel to its packing plant")}</span></div>', unsafe_allow_html=True)
 m1, m2 = st.columns([1.15, 1], gap="large")
+d = None  # stock table, read again in the right column
 if ui.check(plants):
     with m1:
         d = pd.DataFrame([{"Plant": p["plant_id"], "Type": s["cement_type"], "Usable t": s["usable_ton"], "Stock-out d": s["stockout_days"],
@@ -152,12 +154,6 @@ if ui.check(plants):
         fig.update_layout(title=dict(text=T("Usable stock by plant and cement type (t)"), font=dict(size=14)), legend_title_text="", height=330,
                           margin=dict(l=8, r=16, t=48, b=8), legend=dict(orientation="h", y=1.08, x=1, xanchor="right"), bargap=0.25)
         charts.show(fig)
-        bott = d.sort_values("Stock-out d").head(4)
-        st.markdown('<table class="rt"><tr><th>' + T("Earliest stock-out") + '</th><th class="n">' + T("Days") + '</th><th class="n">' + T("Days of cover")
-                    + '</th><th class="n">' + T("Incoming t") + '</th></tr>'
-                    + "".join(f'<tr><td><b>{r["Plant"]}</b> {r["Type"]}</td><td class="n {"late" if r["Stock-out d"] < 3 else ""}">{r["Stock-out d"]}</td>'
-                              f'<td class="n">{r["Cover d"]}</td><td class="n">{r["Incoming t"]:,.0f}</td></tr>' for _, r in bott.iterrows())
-                    + "</table>", unsafe_allow_html=True)
 if ui.check(vessels):
     with m2:
         st.markdown(f'<div style="font-weight:600;font-size:.95rem;margin:6px 0 8px">{T("Vessels under way, nearest arrival first")}</div>', unsafe_allow_html=True)
@@ -170,6 +166,14 @@ if ui.check(vessels):
                               f'<td class="n {"late" if r["delay_hours"] else ""}">{(r["delay_hours"] if pd.notna(r["delay_hours"]) else 0):.0f}</td></tr>'
                               for _, r in moving.iterrows())
                     + "</table>", unsafe_allow_html=True)
+        if d is not None:
+            st.markdown('<div style="height:14px"></div>', unsafe_allow_html=True)
+            bott = d.sort_values("Stock-out d").head(4)
+            st.markdown('<table class="rt"><tr><th>' + T("Earliest stock-out") + '</th><th class="n">' + T("Days") + '</th><th class="n">' + T("Days of cover")
+                        + '</th><th class="n">' + T("Incoming t") + '</th></tr>'
+                        + "".join(f'<tr><td><b>{r["Plant"]}</b> {r["Type"]}</td><td class="n {"late" if r["Stock-out d"] < 3 else ""}">{r["Stock-out d"]}</td>'
+                                  f'<td class="n">{r["Cover d"]}</td><td class="n">{r["Incoming t"]:,.0f}</td></tr>' for _, r in bott.iterrows())
+                        + "</table>", unsafe_allow_html=True)
 
 # Agents and their messages -------------------------------------------------------------------
 a1, a2 = st.columns([1.3, 1], gap="medium")
@@ -181,7 +185,7 @@ with a1:
 with a2:
     ui.section("Cross-enterprise message log", "agent to agent, newest first")
     msgs = get("orchestrator", "/messages?limit=40") or []
-    with st.container(height=470, border=False):
+    with st.container(height=540, border=False):
         st.markdown(ui.message_log(msgs) if msgs else '<div class="subtle">No agent traffic yet.</div>', unsafe_allow_html=True)
 
 # Decision history + pull channel ------------------------------------------------------------

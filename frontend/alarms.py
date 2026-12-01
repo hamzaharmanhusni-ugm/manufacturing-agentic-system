@@ -22,7 +22,7 @@ def watch():
             if len(seen) > 1 or st.session_state.get("alarms_primed"):
                 rec = a.get("recommendation")
                 # Compact: the title and one line; the mitigation list lives in the Approval box.
-                st.toast(f"**ALARM** {a['title']}" + (f"  \n{T('Agents recommend')} {rec['vessel']}, ETA {rec['arrival_hours'] / 24:.1f} d"
+                st.toast(f"**{T('Alarm')}** {a['title']}" + (f"  \n{T('Agents recommend')} {rec['vessel']}, ETA {rec['arrival_hours'] / 24:.1f} d"
                                                       + (f" ({T('late')})" if rec_late(rec) else "") if rec else ""),
                          icon=":material/notifications_active:", duration="long")
     st.session_state["alarms_primed"] = True
@@ -54,7 +54,7 @@ def card(a, mitigation=True):
     sev = "critical" if a["severity"] == "critical" or late else ""
     slack = (rec or {}).get("slack_hours")
     late_line = (" " + docket.pill(T("Late"), "fail") + (f' <span class="subtle">{-slack:.0f} h {T("after stock-out")}</span>' if slack is not None else "")) if late else ""
-    st.markdown(f'<div class="notice {sev}"><span class="t">ALARM {ui.e(a.get("clock") or ui.hhmmss(a.get("ts")))}</span><br>'
+    st.markdown(f'<div class="notice {sev}"><span class="t">{T("Alarm")} {ui.e(a.get("clock") or ui.hhmmss(a.get("ts")))}</span><br>'
                 f'<b>{ui.e(a["title"])}</b>'
                 + (f'<br>{T("Agents recommend")} <b>{ui.e(rec["vessel"])}</b>: {rec["quantity_ton"]:,} t, ETA {rec["arrival_hours"] / 24:.1f} {T("days")} '
                    f'({T("stock lasts")} {rec["stockout_days"]} {T("days")})' if rec else "<br>" + T("No eligible vessel: escalate to Shipping"))

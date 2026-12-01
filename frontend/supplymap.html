@@ -12,7 +12,7 @@
          display:flex; align-items:center; justify-content:center; box-sizing:border-box; }
   .pin img { width:20px; height:20px; }
   .lbl { font:700 11px/1.25 Archivo, sans-serif; color:#0c2233; white-space:nowrap; text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff; margin:3px 0 0 -4px; }
-  .lbl span { font-weight:600; color:var(--c); } .lbl.l { text-align:right; transform:translateX(calc(-100% + 24px)); }
+  .lbl span { font-weight:600; color:var(--c); } .lbl.l { position:absolute; right:0; top:30px; margin:3px 0 0; text-align:right; }
   .lbl i { font:500 10px Archivo, sans-serif; color:#3b4a63; font-style:normal; }
   .vn { font:700 9.5px Archivo, sans-serif; color:#0369a1; white-space:nowrap; text-shadow:0 0 3px #fff,0 0 3px #fff; margin:-2px 0 0 14px; }
   .fac { width:36px; height:36px; border-radius:8px; background:#fff; border:3px solid #0c2233; box-shadow:0 1px 4px rgba(0,0,0,.35);
@@ -32,7 +32,9 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "©
 const ICON = { ship: "/app/static/icons/ship.png", plant: "/app/static/icons/plant.png", factory: "/app/static/icons/factory.png" };
 const STATUS = { safe: "#15803d", watch: "#b45309", critical: "#dc2626" };
 const ORDER = ["critical", "watch", "safe"];
-const LEFT = ["PP A"];  // ponytail: PP A and PP B sit 1 degree apart; put PP A label on the left
+// ponytail: PP A and PP B sit 0.9 degree apart (about 20 px at the fitted zoom), so their 30 px pins would overlap.
+// Nudge the two pins 14 px apart and put PP A's label on the left; zoomed in they separate anyway.
+const LEFT = ["PP A"], NUDGE = { "PP A": 29, "PP B": 1 };
 const VCOL = { laden: "#0369a1", ballast: "#64748b", discharging: "#d97706", loading: "#d97706", anchored: "#0c2233", maintenance: "#94a3b8" };
 
 L.marker(LP, { zIndexOffset: 400, icon: L.divIcon({ className: "", iconAnchor: [18, 18],
@@ -47,7 +49,7 @@ for (const [pid, rows] of Object.entries(by)) {
   pts.push(ll);
   L.polyline([LP, ll], { color: "#9aa8bb", weight: 1.5, dashArray: "3 5" }).addTo(map);
   const tip = rows.map((r) => `${r.cement_type}: ${r.days_left ?? "-"} ${tr("days left")}`).join("<br>");
-  L.marker(ll, { zIndexOffset: 300, icon: L.divIcon({ className: "", iconAnchor: [15, 15],
+  L.marker(ll, { zIndexOffset: 300, icon: L.divIcon({ className: "", iconSize: [30, 30], iconAnchor: [NUDGE[pid] ?? 15, 15],
     html: `<div class="pin" style="--c:${c}"><img src="${ICON.plant}"></div><div class="lbl ${LEFT.includes(pid) ? "l" : ""}" style="--c:${c}">${pid} <span>${w.days_left ?? "-"} ${tr("d")}</span><br><i>${tr(REGION[pid] || "")}</i></div>` }) })
     .addTo(map).bindTooltip(`<b>${pid}</b> · ${tr(w.status[0].toUpperCase() + w.status.slice(1))}<br>${tip}`);
 }

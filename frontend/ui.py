@@ -36,7 +36,7 @@ a {text-underline-offset:3px; color:var(--act);}
 .ph h1 {font-family:Fraunces, Georgia, serif !important; font-size:2.05rem !important; font-weight:600 !important; line-height:1.2 !important;
         letter-spacing:-0.01em; color:#fff !important; overflow:visible;}
 .ph .sub {font-size:.93rem; color:#b9cddb; margin-top:8px; max-width:80ch;}
-.ph .flag {font-size:.7rem; font-weight:650; color:#f3dfb8; background:rgba(201,164,106,.16); border:1px solid rgba(201,164,106,.45);
+.ph .flag {font-size:.7rem; font-weight:650; color:#d4e3ec; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.22);
            border-radius:999px; padding:2px 10px; white-space:nowrap; line-height:1.4;}
 
 /* top bar: notifications and profile, fixed at the top right like any web app */

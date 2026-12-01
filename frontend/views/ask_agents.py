@@ -20,11 +20,11 @@ EXAMPLES = {
 }
 
 st.markdown("""<style>
-.chat-empty {text-align:center; padding:56px 12px 18px;}
-.chat-empty h3 {margin:0 0 6px; font-size:1.35rem;}
+.chat-empty {text-align:center; padding:64px 12px 22px;}
+.chat-empty h3 {margin:0 0 6px; font-family:Fraunces, Georgia, serif; font-weight:600; font-size:1.5rem; letter-spacing:-0.01em; color:#0f1b2d;}
 .chat-empty p {color:#5b6b80; margin:0; font-size:.9rem;}
 .sess-h {font-size:.8rem; font-weight:600; color:#5b6b80; margin:14px 0 6px;}
-.sess-none {font-size:.82rem; color:#8a97a8; padding:6px 2px;}
+.sess-none {font-size:.82rem; color:#64748b; padding:6px 2px;}
 /* session list: quiet rows, left-aligned text */
 [class*="st-key-open-"] .stButton button {color:#334155; padding:4px 8px;}
 [class*="st-key-open-"] .stButton button:hover {background:#f1f5f9; color:#0f766e;}
@@ -73,7 +73,7 @@ elif cur not in mine:
 
 side, main = st.columns([1, 3.4], gap="large")
 with side:
-    with st.container(border=True):
+    with st.container(border=True, height=626):  # same height as the chat box plus its input, so both columns end together
         if st.button(T("New chat"), icon=":material/add_comment:", use_container_width=True, type="primary"):
             cur = None  # empty canvas; the session is created on the first question
         st.markdown(f'<div class="sess-h">{T("Chat sessions")}</div>', unsafe_allow_html=True)
@@ -134,7 +134,7 @@ if q:
                 try:
                     ans = post("orchestrator", "/ask", {"question": q, "role": role(), "history": history})
                 except RuntimeError as ex:
-                    ans = {"answer": f"Request failed: {ex}", "source": "error", "trace": []}
+                    ans = {"answer": f"{T('Request failed')}: {ex}", "source": "error", "trace": []}
     sess["messages"].append({"role": "assistant", "text": ans["answer"], "trace": ans.get("trace", []), "source": ans.get("source", "")})
     sess["updated"] = time.time()
     save(all_sessions)

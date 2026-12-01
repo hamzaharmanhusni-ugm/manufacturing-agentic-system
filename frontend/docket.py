@@ -72,7 +72,7 @@ def html_text(fragment):
 def _box(no, title, enterprise, status, body_lines, sig, live=False, empty=False, cls_extra=""):
     cls = "box" + (" live" if live else "") + (" empty" if empty else "") + (f" {cls_extra}" if cls_extra else "")
     body = "<ul>" + "".join(f'<li title="{ui.e(html_text(line))}">{line}</li>' for line in body_lines) + "</ul>" if body_lines else ""
-    return (f'<div class="{cls}"><div class="bh"><div class="top"><span class="bt"><span class="bn">BOX {no}</span> {ui.e(title)}</span>'
+    return (f'<div class="{cls}"><div class="bh"><div class="top"><span class="bt"><span class="bn">{T("Box")} {no}</span> {ui.e(title)}</span>'
             f'{ui.chip(enterprise)}</div><div>{ui.badge(status)}</div></div>'
             f'<div class="body">{body}</div><div class="sig">{sig}</div></div>')
 
@@ -213,28 +213,34 @@ def render(run, key="dk"):
         cells.append(_box(i + 2, SHORT[w], HOST[w], status,
                           _summary(w, s) if s and s.get("outputs") else ([] if not s else [ui.e(x) for x in s.get("log", [])]),
                           _sig(s), live=bool(s and s["status"] == "Running"), empty=not s))
-    st.markdown(f'<div class="dk-row{" dim" if live_any else ""}" style="grid-template-columns:repeat({min(len(workers) + 1, 4)}, 1fr)">'
+    # 6 boxes fill 3 columns, 8 fill 4; with 7 the Event box takes two rows so no empty slot is left at the end.
+    n = len(workers) + 1
+    ncol = 3 if n in (3, 6, 9) else 4
+    if n % ncol == ncol - 1:
+        cells[0] = cells[0].replace('<div class="box', '<div style="grid-row:span 2" class="box', 1)
+    st.markdown(f'<div class="dk-row{" dim" if live_any else ""}" style="grid-template-columns:repeat({ncol}, 1fr)">'
                 + "".join(cells) + "</div>"
-                + f'<div class="dk-note">Boxes 2 to {len(workers) + 1} are filled at the same time, each by an agent inside its own enterprise API.</div>',
+                + f'<div class="dk-note">{T("Boxes 2 to {n} are filled at the same time, each by an agent inside its own enterprise API.").format(n=n)}</div>',
                 unsafe_allow_html=True)
 
-    # Row 2: plan on the left; remarks and the signature box on the right, inside the first viewport.
-    c6, c7 = st.columns([2.05, 1], gap="small")
+    # Row 2: the plan across the full width, so all thirteen columns show without scrolling.
     planner, narr = by.get("Dispatch Planner Agent"), by.get("Narrator Agent")
+    ack_key = f"ack-{run['id']}"
+    body = plan_table(run["plan"], run.get("comparison"), st.session_state.get(ack_key)) if run.get("plan") else ""
+    st.markdown(f'<div class="box{" live" if planner and planner["status"] == "Running" else ""}{" empty" if not run.get("plan") else ""}">'
+                f'<div class="bh"><div class="top"><span class="bt"><span class="bn">{T("Box")} {len(workers) + 2}</span> {T("Dispatch plan")}</span>{ui.chip("global")}</div>'
+                f'<div>{ui.badge(planner["status"] if planner else "Idle")}</div></div>'
+                f'<div class="body">{body or T("The Dispatch Planner writes here once all agents have signed.")}</div>'
+                f'<div class="sig">{_sig(planner)}<span>{T("SAW weights")} 0.35 / 0.20 / 0.20 / 0.15 / 0.10 &middot; {T("greedy, one vessel per plant")}</span></div></div>',
+                unsafe_allow_html=True)
+    if run.get("comparison") and any(c["changed"] for c in run["comparison"]) and not st.session_state.get(ack_key):
+        if st.button(T("Acknowledge plan changes"), key=f"{key}-ack-{run['id']}", help=T("Highlighted rows changed after the disruption")):
+            st.session_state[ack_key] = True
+            st.rerun()
+
+    # Row 3: the Narrator's short remarks beside the Approval box; decisions sit side by side, so neither column towers.
+    c6, c7 = st.columns([1, 2], gap="small")
     with c6:
-        ack_key = f"ack-{run['id']}"
-        body = plan_table(run["plan"], run.get("comparison"), st.session_state.get(ack_key)) if run.get("plan") else ""
-        st.markdown(f'<div class="box{" live" if planner and planner["status"] == "Running" else ""}{" empty" if not run.get("plan") else ""}">'
-                    f'<div class="bh"><div class="top"><span class="bt"><span class="bn">BOX {len(workers) + 2}</span> Dispatch plan</span>{ui.chip("global")}</div>'
-                    f'<div>{ui.badge(planner["status"] if planner else "Idle")}</div></div>'
-                    f'<div class="body">{body or "The Dispatch Planner writes here once all agents have signed."}</div>'
-                    f'<div class="sig">{_sig(planner)}<span>SAW weights 0.35 / 0.20 / 0.20 / 0.15 / 0.10 &middot; greedy, one vessel per plant</span></div></div>',
-                    unsafe_allow_html=True)
-        if run.get("comparison") and any(c["changed"] for c in run["comparison"]) and not st.session_state.get(ack_key):
-            if st.button("Acknowledge plan changes", key=f"{key}-ack-{run['id']}", help="Highlighted rows changed after the disruption"):
-                st.session_state[ack_key] = True
-                st.rerun()
-    with c7:
         text = run.get("narrative") or ""
         # One short line per dispatch; the Narrator's full text stays in the message log and the hover title.
         # Ink text for every line; a late arrival gets a small red badge instead of a whole red bullet.
@@ -243,9 +249,10 @@ def render(run, key="dk"):
                  + (" " + pill(T("Late"), "fail", T("arrives after stock-out")) if is_late(p, p["priority"]["stockout_days"]) else "")
                  for p in run.get("plan", []) if p.get("vessel") and eta_h(p)] if narr and narr.get("status") == "Completed" else []
         src = (narr or {}).get("outputs", {}).get("source", "template")
-        st.markdown(_box(len(workers) + 3, "Narrator remarks", "global", narr["status"] if narr else "Idle",
-                         parts, f'<span title="{ui.e(" ".join(str(text).split()))}">Full narration in the message log &middot; source: {ui.e(src)}</span>' + _sig(narr),
+        st.markdown(_box(len(workers) + 3, T("Narrator remarks"), "global", narr["status"] if narr else "Idle",
+                         parts, f'<span title="{ui.e(" ".join(str(text).split()))}">{T("Full narration in the message log")} &middot; {T("source")}: {ui.e(src)}</span>' + _sig(narr),
                          live=bool(narr and narr["status"] == "Running"), empty=not parts, cls_extra="short"), unsafe_allow_html=True)
+    with c7:
         authorisation(run, len(workers) + 4, key)
 
 
@@ -257,7 +264,7 @@ def authorisation(run, box_no, key):
     # Only the most urgent open dispatch gets the teal button: one primary action per box.
     first = min(open_, key=lambda d: PRIO.get(d.get("priority"), 9))["id"] if open_ else None
     with st.container(key=f"auth-{key}-{run['id']}"):
-        st.markdown(f'<div class="auth-h" style="display:block"><div class="bt"><span class="bn">BOX {box_no}</span> {T("Approval")}</div>'
+        st.markdown(f'<div class="auth-h" style="display:block"><div class="bt"><span class="bn">{T("Box")} {box_no}</span> {T("Approval")}</div>'
                     f'<div class="subtle">{ui.e(role())}{"" if allowed else ", " + T("cannot sign")}'
                     f'{f" &middot; {pending}/{len(decs)} " + T("pending") if decs else ""}</div></div>', unsafe_allow_html=True)
         if run["status"] == "Running":
@@ -266,8 +273,11 @@ def authorisation(run, box_no, key):
         if not decs:
             st.markdown(f'<div class="subtle">{T("No dispatch needs a signature for this run.")}</div>', unsafe_allow_html=True)
             return
-        for d in decs:  # every plan line has its own decision: list them all
-            decision_row(d, key, allowed, primary=d["id"] == first)
+        # every plan line has its own decision: list them all, two per row so the box stays as wide as it is tall
+        cols = st.columns(2, gap="medium") if len(decs) > 1 else [st.container()]
+        for i, d in enumerate(decs):
+            with cols[i % len(cols)]:
+                decision_row(d, key, allowed, primary=d["id"] == first)
 
 
 PRIO = {"High": 0, "Medium": 1, "Low": 2}

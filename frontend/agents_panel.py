@@ -3,16 +3,19 @@ import streamlit as st
 
 import ui
 from client import get, post
+from i18n import T
 
 
 def render(enterprise, endpoints):
     """endpoints: {agent name: path on this enterprise API}."""
     agents = [a for a in (get("orchestrator", "/agents") or []) if a["host"] == enterprise]
-    st.markdown('<div class="agrid">' + "".join(ui.agent_card(a) for a in agents) + "</div>", unsafe_allow_html=True)
-    st.caption("Agents run inside this enterprise's own API. The Global Orchestrator calls them over HTTP; you can also run one locally here.")
+    # one column per agent so the cards line up with the run buttons below
+    st.markdown(f'<div class="slips" style="grid-template-columns:repeat({max(len(agents), 1)},minmax(0,1fr));margin-bottom:10px">'
+                + "".join(ui.agent_card(a) for a in agents) + "</div>", unsafe_allow_html=True)
+    st.caption(T("These agents run inside this enterprise. The Global Orchestrator calls them during a scenario; you can also run one here on its own."))
     cols = st.columns(len(endpoints))
     for c, (name, path) in zip(cols, endpoints.items()):
-        if c.button(f"Run {name}", key=f"run-{path}", use_container_width=True):
+        if c.button(f"{T('Run')} {name}", key=f"run-{path}", use_container_width=True):
             try:
                 st.session_state[f"out-{enterprise}"] = post(enterprise, path)
             except RuntimeError as e:
@@ -20,10 +23,11 @@ def render(enterprise, endpoints):
     out = st.session_state.get(f"out-{enterprise}")
     if out:
         with st.container(border=True):
-            st.markdown(f"**{out['agent']}** {ui.badge(out['status'])} · {out['duration_ms']} ms", unsafe_allow_html=True)
+            st.markdown(f"**{out['agent']}** {ui.badge(out['status'])}", unsafe_allow_html=True)
             for line in out["log"]:
-                st.write("• " + line)
-            with st.expander("Inputs and outputs (JSON)"):
+                st.markdown(f"- {line}")
+            st.caption(f"{T('Run time')}: {out['duration_ms']} ms")
+            with st.expander(T("Inputs and outputs (JSON)")):
                 st.json({"inputs": out["inputs"], "outputs": out["outputs"]}, expanded=False)
     msgs = [m for m in (get("orchestrator", "/messages?limit=200") or []) if enterprise in (m["from_enterprise"], m["to_enterprise"])]
     if msgs:

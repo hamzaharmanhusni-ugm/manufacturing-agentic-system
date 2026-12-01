@@ -12,13 +12,22 @@ ui.header("Alert history", "Every alarm pushed by the agents, newest first. Alar
 data = get("orchestrator", "/alarms") or {}
 rows = data.get("alarms", [])
 decs = {d["id"]: d for d in (get("orchestrator", "/decisions") or [])}
-st.markdown(f'<div class="subtle" style="margin-bottom:10px">{alarms.channel_pill(data)} &nbsp;{len(rows)} {T("alarm(s), last 50 kept")} &middot; '
-            f'{T("audit trail, append-only")}<br>{T("Two kinds")}: {T("Low stock at a packing plant = ships found + distance + gap")} &middot; '
-            f'{T("Disruption (storm, delay, supplier) = replan")}</div>', unsafe_allow_html=True)
-if not rows:
-    st.info(T("No alarms yet. Try Live Operations 3D (Reset story, Play) or Simulation Center, scenario 2 Low stock at PP C."))
-
 STATUS = {"Requires human approval": "Pending"}
+waiting = sum((decs.get(a.get("decision_id")) or {}).get("status") in STATUS for a in rows)
+unack = sum(not a["acknowledged"] for a in rows)
+late_n = sum(alarms.rec_late(a.get("recommendation")) for a in rows)
+ui.kpis([(T("Alarms kept"), len(rows), T("last 50, append-only")),
+         (T("Awaiting a decision"), waiting, T("linked dispatch plan not signed yet"), "appr" if waiting else ""),
+         (T("Not acknowledged"), unack, T("nobody has confirmed reading it"), "warn" if unack else ""),
+         (T("Recommended ship arrives late"), late_n, T("stock runs out before arrival"), "bad" if late_n else "")])
+st.markdown(f'<div class="subtle" style="margin:-4px 0 6px">{T("Channel")}: {alarms.channel_pill(data)} &nbsp; {T("Two kinds")}: '
+            f'{T("Low stock at a packing plant = ships found + distance + gap")} &middot; {T("Disruption (storm, delay, supplier) = replan")}</div>',
+            unsafe_allow_html=True)
+ui.section("Alarm log", "newest first; open an alarm to see the agents' answer and what happened next")
+if not rows:
+    st.markdown(f'<div class="notice info"><span class="t">{T("No alarms yet.")}</span> '
+                f'{T("Start the story in Live Operations 3D or run scenario 2 (low stock at PP C) in the Simulation Center; the first alarm appears here.")}</div>',
+                unsafe_allow_html=True)
 
 
 def follow_up(a):
@@ -43,7 +52,7 @@ for a in rows:
     late = alarms.rec_late(a.get("recommendation"))
     ack = (T("acknowledged") + (f" {ui.hhmmss(a['acknowledged_at'])}" if a.get("acknowledged_at") else "")) if a["acknowledged"] else ""
     with st.expander(f"{a.get('clock') or ui.hhmmss(a['ts'])} · {a['title']}"
-                     + (f"  ·  {T('LATE')}" if late else "") + f"  ·  {status}" + (f"  ·  {ack}" if ack else ""), expanded=False, icon=":material/notifications_active:"):
+                     + (f"  ·  {T('Late')}" if late else "") + f"  ·  {status}" + (f"  ·  {ack}" if ack else ""), expanded=False, icon=":material/notifications_active:"):
         st.markdown(f'<div class="notice info"><span class="t">{T("Follow-up")}</span><br>{follow_up(a)}'
                     + (f'<br>{T("Acknowledged")} {ui.hhmmss(a["acknowledged_at"])}' if a.get("acknowledged_at") else "") + "</div>",
                     unsafe_allow_html=True)

@@ -2,6 +2,8 @@
 <html>
 <head>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600&display=swap">
 <link rel="stylesheet" href="/app/static/leaflet/leaflet.css">
 <script src="/app/static/leaflet/leaflet.js"></script>
 <script type="importmap">
@@ -51,12 +53,12 @@
   .lbl.s-run small { color:var(--live); } .lbl.s-appr small { color:var(--appr); } .lbl.s-fail small { color:var(--alarm); }
   .zone { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; padding:2px 7px; color:#fff; pointer-events:none; white-space:nowrap; }
   /* the agent's own screen above its head */
-  .scr { width:150px; background:#0b1b33; color:#d7f3fb; border:1px solid #24406b; padding:5px 7px; font-size:10.5px; line-height:1.35; pointer-events:none; box-shadow:0 2px 8px rgba(11,27,51,.25); }
+  .scr { width:150px; background:#0b1b33; color:#d7f3fb; border:1px solid #24406b; padding:5px 7px; font-size:10.5px; line-height:1.35; pointer-events:none; box-shadow:0 2px 8px rgba(0,0,0,.2); }
   .scr .tt { font-size:9px; font-weight:700; letter-spacing:.1em; color:#7dd3fc; margin-bottom:3px; text-transform:uppercase; }
   .scr .row { display:flex; justify-content:space-between; gap:6px; white-space:nowrap; }
   .scr .bar { height:4px; background:#24406b; margin:1px 0 3px; } .scr .bar i { display:block; height:4px; background:#22d3ee; }
   .scr .bar i.low { background:#f87171; }
-  #panel { position:absolute; right:10px; top:26px; width:290px; z-index:5; background:#fff; border:1px solid var(--ink); padding:9px 11px; font-size:12.5px; line-height:1.45; display:none; }
+  #panel { position:absolute; right:10px; top:26px; width:290px; z-index:5; background:#fff; padding:9px 11px; font-size:12.5px; line-height:1.45; display:none; }
   #panel h3 { margin:0 0 2px; font-size:15px; }
   #panel .k { font-size:10px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--ink3); margin-top:7px; }
   #panel .x { position:absolute; right:8px; top:4px; border:0; background:none; font-size:16px; color:var(--ink2); }
@@ -68,11 +70,11 @@
   .pm .g i { position:absolute; left:0; right:0; bottom:0; background:var(--livef); }
   .pm .g i.low { background:var(--alarm); } .pm .g.out { border-color:var(--alarm); }
   .pm .d { font-size:9px; font-weight:600; color:var(--ink3); }
-  .pm.flash { box-shadow:0 0 0 3px #22d3ee; }
+  .pm.flash { outline:3px solid #22d3ee; outline-offset:2px; }
   .pin { width:30px; height:30px; border-radius:50%; background:#fff; border:3px solid var(--c,#0e7490);
          box-shadow:0 1px 4px rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; position:relative; }
   .pin img { width:21px; height:21px; } .pin svg { width:15px; height:15px; fill:var(--c); }
-  .pin.flash { box-shadow:0 0 0 5px #22d3ee; }
+  .pin.flash { outline:3px solid #22d3ee; outline-offset:2px; }
   .pin .b { position:absolute; top:-8px; right:-9px; background:#b91c1c; color:#fff; border:1.5px solid #fff;
             border-radius:9px; font:700 9px/1 sans-serif; padding:2px 4px; }
   .pinlbl.l { margin:2px 0 0 -30px; }
@@ -96,7 +98,7 @@
   .cyl .p { position:absolute; left:0; right:0; top:40%; font:800 11px sans-serif; color:#0b1b33; text-shadow:0 0 3px #fff; }
   .pop table { border-collapse:collapse; font:11px sans-serif; margin-top:4px; } .pop td { padding:1px 6px 1px 0; }
   #atoast { position:absolute; top:34px; left:50%; transform:translateX(-50%); z-index:900; display:none; max-width:92%;
-            background:#fef2f2; border:2px solid #b91c1c; padding:8px 12px; font:600 12px sans-serif; color:#7f1d1d; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+            background:#fef2f2; padding:8px 12px; font:600 12px sans-serif; color:#7f1d1d; box-shadow:0 4px 14px rgba(0,0,0,.25); }
   #atoast b { display:block; font-size:13px; color:#b91c1c; } #atoast button { margin-top:6px; }
   #legend2 { display:flex; flex-wrap:wrap; gap:5px; padding:6px 4px 0; }
   #legend2 span { font:600 10.5px sans-serif; padding:2px 8px; border-radius:10px; border:1px solid; white-space:nowrap; }
@@ -141,12 +143,12 @@
   .pane .cap { background:rgba(12,34,51,.86); border-radius:0 0 8px 0; letter-spacing:.06em; }
   #legend2 { border-top:1px solid var(--rule); }
   #ops .kp div { border:1px solid var(--rule); border-radius:8px; }
-  #ops .it { border-left:0; box-shadow:inset 3px 0 0 var(--c); border-radius:8px; }
-  #panel { border:0; border-radius:12px; box-shadow:0 6px 24px rgba(15,27,45,.18); }
+  #ops .it { border-left:0; border-radius:8px; }
+  #panel { border:0; border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.16); }
   #steps { border:0; border-radius:12px; overflow:hidden; box-shadow:var(--sh); }
   #steps div.on { background:#0c2233; }
   #log { border:0; border-radius:12px; box-shadow:var(--sh); }
-  #atoast { border:1px solid #fecaca; border-radius:12px; box-shadow:0 6px 24px rgba(15,27,45,.18); }
+  #atoast { border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.16); }
   .leaflet-tooltip { border-radius:6px; }
   .lp { background:var(--act); border-radius:4px; }
   .fac { border-color:#0c2233; }
@@ -183,6 +185,32 @@
   #legend2 span { font-size:11px; }
   #map .leaflet-top.leaflet-left { top:30px; }  /* zoom buttons sit under the pane caption */
   .pinlbl.fac-l { position:absolute; bottom:calc(100% + 4px); left:18px; transform:translateX(-50%); margin:0; font-size:10.5px; }  /* above the factory icon, clear of ships at the berth and of PP A / PP B */
+  /* premium skin: navy band, Fraunces for headings and the clock, drawn legend swatches */
+  #bar { background:#0c2233; }
+  #clock { font-family:Fraunces, Georgia, serif; font-weight:600; font-size:21px; letter-spacing:-.01em; }
+  #apTitle, #ops h5, .pop h4, #panel h3 { font-family:Fraunces, Georgia, serif; font-weight:600; letter-spacing:-.005em; }
+  #approvals .h { font-size:15px; } #ops h5 { font-size:14px; } .pop h4 { font-size:14px; } #panel h3 { font-size:16px; }
+  #ops .kp b { font-family:Fraunces, Georgia, serif; font-weight:600; font-size:21px; }
+  #clock, #ops .kp b { font-variant-numeric:lining-nums tabular-nums; }
+  #bar button:focus-visible, .dec button:focus-visible, #panel .x:focus-visible, #bar select:focus-visible { outline:2px solid #5eead4; outline-offset:2px; }
+  #bar button:disabled { opacity:.45; cursor:not-allowed; }
+  #panel .x { display:flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:6px; }
+  #panel .x:hover { background:#f1f5f9; color:var(--ink); }
+  #legend2 span { display:inline-flex; align-items:center; gap:6px; }
+  .sw { display:inline-block; flex:none; background:currentColor; }
+  .sw.dia { width:7px; height:7px; transform:rotate(45deg); border-radius:1px; }
+  .sw.sq { width:8px; height:8px; border-radius:2px; }
+  .sw.dot { width:8px; height:8px; border-radius:50%; }
+  .sw.ln { width:14px; height:3px; border-radius:2px; }
+  .sw.dash { width:14px; height:0; background:none; border-top:3px dashed currentColor; }
+  #log .empty { margin:0; padding:10px 2px; color:var(--ink3); font-size:12px; }
+  .wv { border-radius:999px; font-family:Archivo, "Segoe UI", sans-serif; }
+  ::selection { background:#99f6e4; color:#0c2233; }
+  /* readability floor: 12px minimum for text people read */
+  #legend2 span, #steps div, #steps div b, #hint, .dec .t small, .pill, .rec, #ops .kp div, #bar .k, .pane .cap { font-size:12px; }
+  #atoast { border:0; }
+  .pm.flash, .pin.flash { box-shadow:none; outline:3px solid #22d3ee; outline-offset:2px; }
+  .pin.flash { border-radius:50%; }
 </style>
 </head>
 <body>
@@ -200,21 +228,21 @@
   <div id="approvals"><div class="h"><span class="dot" style="--c:#6d28d9"></span><span id="apTitle">Waiting for your approval</span><small id="apSub">The clock stays paused until you sign</small></div><div id="decs"></div></div>
   <div id="main">
     <div class="pane" id="office"><div class="cap">Agent office: who is thinking</div><div id="stage"></div>
-      <div id="panel"><button class="x" id="closeP" aria-label="Close">×</button><div id="pBody"></div></div>
+      <div id="panel"><button class="x" id="closeP" aria-label="Close"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button><div id="pBody"></div></div>
       <div id="hint">Drag to rotate · scroll to zoom · click a robot to learn what it does</div><div id="err"></div></div>
     <div class="pane"><div class="cap">Real world: silos and vessels</div><div id="map"></div><div id="atoast"></div>
       <div id="legend2">
-        <span style="color:#b45309;border-color:#fcd34d;background:#fffbeb">◆ Loading / unloading</span>
-        <span style="color:#0369a1;border-color:#7dd3fc;background:#f0f9ff">◆ Laden, to packing plant</span>
-        <span style="color:#475569;border-color:#cbd5e1;background:#f8fafc">◆ Empty, back to factory</span>
-        <span style="color:#0b1b33;border-color:#94a3b8;background:#fff">◆ Anchored / queue</span>
-        <span style="color:#0b1b33;border-color:#0b1b33;background:#fff">■ Factory main silos</span>
-        <span style="color:#15803d;border-color:#86efac;background:#f0fdf4">● Plant safe</span>
-        <span style="color:#b45309;border-color:#fcd34d;background:#fffbeb">● Watch</span>
-        <span style="color:#dc2626;border-color:#fca5a5;background:#fef2f2">● Critical: stock lasts less than delivery time</span>
-        <span style="color:#0369a1;border-color:#7dd3fc;background:#fff">━ Route, calm sea</span>
-        <span style="color:#c2410c;border-color:#fdba74;background:#fff">━ Route, waves 1.5 to 2.5 m</span>
-        <span style="color:#b91c1c;border-color:#fca5a5;background:#fff">┅ Route closed, waves above 2.5 m</span>
+        <span style="color:#b45309;border-color:#fcd34d;background:#fffbeb"><i class="sw dia"></i>Loading / unloading</span>
+        <span style="color:#0369a1;border-color:#7dd3fc;background:#f0f9ff"><i class="sw dia"></i>Laden, to packing plant</span>
+        <span style="color:#475569;border-color:#cbd5e1;background:#f8fafc"><i class="sw dia"></i>Empty, back to factory</span>
+        <span style="color:#0c2233;border-color:#94a3b8;background:#fff"><i class="sw dia"></i>Anchored / queue</span>
+        <span style="color:#0c2233;border-color:#94a3b8;background:#fff"><i class="sw sq"></i>Factory main silos</span>
+        <span style="color:#15803d;border-color:#86efac;background:#f0fdf4"><i class="sw dot"></i>Plant safe</span>
+        <span style="color:#b45309;border-color:#fcd34d;background:#fffbeb"><i class="sw dot"></i>Watch</span>
+        <span style="color:#b91c1c;border-color:#fca5a5;background:#fef2f2"><i class="sw dot"></i>Critical: stock lasts less than delivery time</span>
+        <span style="color:#0369a1;border-color:#7dd3fc;background:#fff"><i class="sw ln"></i>Route, calm sea</span>
+        <span style="color:#c2410c;border-color:#fdba74;background:#fff"><i class="sw ln"></i>Route, waves 1.5 to 2.5 m</span>
+        <span style="color:#b91c1c;border-color:#fca5a5;background:#fff"><i class="sw dash"></i>Route closed, waves above 2.5 m</span>
       </div></div>
     <div class="pane" id="ops"></div>
   </div>
@@ -252,7 +280,11 @@ const ID = { "Safe": "Aman", "Watch": "Waspada", "Critical": "Kritis", "days lef
   "Simulated clock": "Jam simulasi", "Speed": "Kecepatan", "Play": "Jalankan", "Pause": "Jeda", "Reset story": "Ulang cerita", "Screens off": "Layar mati", "Screens on": "Layar hidup",
   "Real world: silos and vessels": "Dunia nyata: silo dan kapal", "Agent office: who is thinking": "Kantor agent: siapa yang sedang bekerja",
   "Waiting for your approval": "Menunggu persetujuan Anda", "The clock stays paused until you sign": "Jam simulasi berhenti sampai Anda menandatangani", "Late: mitigation required": "Terlambat: mitigasi wajib", "Reason for rejection (required):": "Alasan penolakan (wajib):",
-  "Approve": "Setujui", "Reject": "Tolak" };
+  "Approve": "Setujui", "Reject": "Tolak", "sailing here": "menuju plant ini", "assigned": "ditugaskan", "Resetting...": "Mengulang...",
+  "Clock running.": "Jam berjalan.", "Plants sell cement, silos drain, vessels sail.": "Plant menjual semen, silo berkurang, kapal berlayar.",
+  "Clock waiting:": "Jam menunggu:", "Clock stopped:": "Jam berhenti:", "The story log fills as the clock runs.": "Catatan cerita terisi saat jam berjalan.",
+  "The agents already found the vessels and distances: see the Approval box above and the Alert history page.": "Agent sudah menemukan kapal dan jaraknya: periksa kotak persetujuan di atas dan halaman Riwayat alarm.",
+  "Drag to rotate · scroll to zoom · click a robot to learn what it does": "Seret untuk memutar · gulir untuk memperbesar · klik robot untuk melihat tugasnya" };
 const tr = (t) => (LANG === "id" && ID[t]) || t;
 const ENT = { manufacturer: ["MFG", 0x1d4ed8], shipping: ["SHP", 0x0e7490], distribution: ["DST", 0x92400e], supplier: ["SUP", 0x5b21b6], orchestrator: ["GLB", 0x0b1b33] };
 const ZONES = { orchestrator: [0, 0, 10, 8], manufacturer: [-13, -1, 11, 8], shipping: [12, -1, 7, 6], distribution: [-9, 10, 7, 5], supplier: [9, 10, 7, 5] };
@@ -474,8 +506,8 @@ function plantPopup(pid) {
     <div style="font:600 12px sans-serif;margin:4px 0;color:${st[0]}">${verdict(w)}</div>
     <div class="cyls">${rows.map((r) => cyl(r.cement_type, r.level_pct, `${r.days_left ?? "-"} ${tr("days left at today's use")}`, r.status === "critical")).join("")}</div>
     ${pendingFor(pid)}
-    <table>${coming.map((v) => `<tr><td>⛴ ${v.vessel}</td><td>${Math.round(v.cargo_ton || 0).toLocaleString()} t ${v.cargo_type || ""}, sailing here${v.delay_hours ? `, delay ${v.delay_hours} h` : ""}</td></tr>`).join("")}
-    ${next.map((v) => `<tr><td>⚓ ${v.vessel}</td><td>assigned, ${v.mode}</td></tr>`).join("")}
+    <table>${coming.map((v) => `<tr><td><b>${v.vessel}</b></td><td>${Math.round(v.cargo_ton || 0).toLocaleString()} t ${v.cargo_type || ""}, ${tr("sailing here")}${v.delay_hours ? `, delay ${v.delay_hours} h` : ""}</td></tr>`).join("")}
+    ${next.map((v) => `<tr><td><b>${v.vessel}</b></td><td>${tr("assigned")}, ${v.mode}</td></tr>`).join("")}
     ${!coming.length && !next.length ? `<tr><td>${tr("No vessel heading here yet")}</td></tr>` : ""}</table></div>`;
 }
 function verdict(w) {
@@ -523,7 +555,7 @@ function drawPlants(plants, storm) {
     const RC = { low: "#0ea5e9", medium: "#f59e0b", high: "#ea580c", "not advised": "#dc2626" };
     plantRoute[pid].setStyle({ color: RC[risk], weight: risk === "low" ? 2.5 : 4, opacity: .85, dashArray: risk === "not advised" ? "8 6" : null });
     const mid = [(LP[0] + ll[0]) / 2, (LP[1] + ll[1]) / 2];
-    const wtxt = rw ? `🌊 ${rw.max_wave_m} m` : "";
+    const wtxt = rw ? `${rw.max_wave_m} m` : "";
     if (!waveMk[pid]) waveMk[pid] = L.marker(mid, { interactive: false, icon: L.divIcon({ className: "", html: "" }) }).addTo(map);
     waveMk[pid].setIcon(L.divIcon({ className: "", iconAnchor: [18, 8], html: wtxt ? `<span class="wv" style="background:${RC[risk]}">${wtxt}</span>` : "" }));
   }
@@ -545,7 +577,7 @@ function alarmToast(list) {  // push channel: the alarm pops up on the map witho
     if (alarmSeen.has(a.id)) continue;
     alarmSeen.add(a.id);
     if (!alarmPrimed) continue;
-    $("atoast").innerHTML = `<b>Alarm ${a.clock || ""}</b>${a.title}<br><span style="font-weight:500">The agents already found the vessels and distances: see the Approval box above and the Alert history page.</span><br><button onclick="this.parentElement.style.display='none'">OK</button>`;
+    $("atoast").innerHTML = `<b>Alarm ${a.clock || ""}</b>${a.title}<br><span style="font-weight:500">${tr("The agents already found the vessels and distances: see the Approval box above and the Alert history page.")}</span><br><button onclick="this.parentElement.style.display='none'">OK</button>`;
     $("atoast").style.display = "block";
     setTimeout(() => { $("atoast").style.display = "none"; }, 15000);
   }
@@ -591,16 +623,16 @@ async function poll() {
 }
 function drawWorld(w) {
   $("clock").textContent = w.clock;
-  $("play").textContent = w.running ? "Pause" : "Play";
+  $("play").textContent = tr(w.running ? "Pause" : "Play");
   $("play").disabled = !CAN_SIM; $("reset").disabled = !CAN_SIM;
   const dot = w.pause_reason ? (w.pending.length ? "appr" : w.pause_reason.startsWith("Agents") ? "run" : "pause") : "run";
-  $("state").innerHTML = `<span class="dot ${dot}"></span>` + (w.running && !w.pause_reason ? "<b>Clock running.</b> Plants sell cement, silos drain, vessels sail." : `<b>${w.running ? "Clock waiting:" : "Clock stopped:"}</b> ${esc(w.pause_reason || "")}`);
+  $("state").innerHTML = `<span class="dot ${dot}"></span>` + (w.running && !w.pause_reason ? `<b>${tr("Clock running.")}</b> ${tr("Plants sell cement, silos drain, vessels sail.")}` : `<b>${tr(w.running ? "Clock waiting:" : "Clock stopped:")}</b> ${esc(w.pause_reason || "")}`);
   lastWorld = w; drawPlants(w.plants, w.storm_routes || []); drawVessels(w.vessels); drawOps(w);
   factoryMk.setPopupContent(factoryPopup(w)); alarmToast(w.alarms || []);
   const ap = $("approvals"); ap.style.display = w.pending.length ? "block" : "none";
   $("decs").innerHTML = w.pending.map((d) => `<div class="dec"><div class="t">${esc(d.action)} <b class="pr">${esc(d.priority)}</b>${d.late ? ` · <b class="late">${tr("Late: mitigation required")} (${Math.round(-d.slack_hours)} h)</b>` : ""}<small>${esc(d.expected_impact)}</small></div>
     <button class="ok" data-id="${d.id}" ${CAN_APPROVE ? "" : "disabled title='Your role cannot sign'"}>${tr("Approve")}</button><button class="no" data-id="${d.id}" ${CAN_APPROVE ? "" : "disabled"}>${tr("Reject")}</button></div>`).join("");
-  $("log").innerHTML = w.log.slice(0, 5).map((e) => `<div class="${e.kind}"><span>${esc(e.clock)}</span><b>${esc(e.text)}</b></div>`).join("") || '<div><span></span>The story log fills as the clock runs.</div>';
+  $("log").innerHTML = w.log.slice(0, 5).map((e) => `<div class="${e.kind}"><span>${esc(e.clock)}</span><b>${esc(e.text)}</b></div>`).join("") || `<p class="empty">${tr("The story log fills as the clock runs.")}</p>`;
 }
 function stepper(run, world) {
   const idx = { "Event Detected": 0, "Orchestrator Agent": 1, "Dispatch Planner Agent": 3, "Narrator Agent": 4, "Human Approval": 5 };
@@ -621,9 +653,9 @@ $("decs").addEventListener("click", async (ev) => {
 });
 $("play").onclick = async () => { const w = await fetch(ORCH + "/world").then((r) => r.json()); await post(w.running ? "/world/pause" : "/world/play"); };
 $("speed").onchange = (e) => post("/world/speed", { speed: +e.target.value });
-$("reset").onclick = async () => { $("reset").textContent = "Resetting..."; await post("/world/pause"); await post("/reset", { role: ROLE }); $("reset").textContent = "Reset story";
+$("reset").onclick = async () => { $("reset").textContent = tr("Resetting..."); await post("/world/pause"); await post("/reset", { role: ROLE }); $("reset").textContent = tr("Reset story");
   for (const k of Object.keys(prevLevel)) delete prevLevel[k]; };
-$("screens").onclick = () => { screensOn = !screensOn; $("screens").textContent = screensOn ? "Screens on" : "Screens off"; for (const r of Object.values(robots)) r.screen.visible = screensOn && !!r.screen.element.innerHTML; };
+$("screens").onclick = () => { screensOn = !screensOn; $("screens").textContent = tr(screensOn ? "Screens on" : "Screens off"); for (const r of Object.values(robots)) r.screen.visible = screensOn && !!r.screen.element.innerHTML; };
 
 // click a robot to learn what it does
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
@@ -641,7 +673,7 @@ function show(name) {
   const r = robots[name], a = r?.info || {}, [concept, text] = LEARN[name];
   const e = r ? ENT[r.host] : ["MGT", 0x3b4a63];
   const hex = "#" + e[1].toString(16).padStart(6, "0");
-  $("pBody").innerHTML = `<h3>${esc(name)}</h3><span style="font-size:10px;font-weight:700;letter-spacing:.1em;border:1px solid ${hex};color:${hex};padding:0 5px">${e[0]}</span>` +
+  $("pBody").innerHTML = `<h3>${esc(name)}</h3><span style="font-size:11px;font-weight:600;border:1px solid ${hex};color:${hex};padding:1px 7px;border-radius:999px">${e[0]}</span>` +
     (r ? `<div class="k">Status</div>${esc(a.status || "Idle")}${a.last_run ? " · last run " + a.last_run.slice(11, 19) : ""}<div class="k">Responsibility</div>${esc(a.role || "")}<div class="k">Latest output</div>${esc(a.last_log || "Not run yet")}` : "") +
     `<div class="k">Concept: ${esc(concept)}</div>${esc(text)}`;
   $("panel").style.display = "block";
@@ -672,9 +704,9 @@ tick();
 function fit3d() { if (!W() || !H()) return; camera.aspect = W() / H(); camera.updateProjectionMatrix(); renderer.setSize(W(), H()); labels.setSize(W(), H()); }
 new ResizeObserver(fit3d).observe(stage);
 if (LANG === "id") {  // translate the static labels once
-  for (const el of document.querySelectorAll("#legend2 span, .cap, #apTitle, #apSub, #bar .k, #bar button")) {
-    const raw = el.textContent.replace(/^[◆■●━┅]\s*/, ""), pre = el.textContent.slice(0, el.textContent.length - raw.length);
-    if (ID[raw]) el.textContent = pre + ID[raw];
+  for (const el of document.querySelectorAll("#legend2 span, .cap, #apTitle, #apSub, #bar .k, #bar button, #hint")) {
+    const tn = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+    if (tn && ID[tn.textContent.trim()]) tn.textContent = ID[tn.textContent.trim()];
   }
 }
 new ResizeObserver(() => map.invalidateSize()).observe($("map"));
