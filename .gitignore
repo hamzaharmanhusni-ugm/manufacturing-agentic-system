@@ -34,3 +34,6 @@ video/film/node_modules/
 /Manufacturing-Agentic-System-v3.*
 /video-pengantar.mp4
 video/*.mp4
+
+# Office lock files
+~$*
