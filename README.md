@@ -13,13 +13,48 @@ Informasi sampai ke kantor pusat melalui dua jalur:
 
 Seluruh data bersifat **sintetis**. Angka performa model menggambarkan kecocokan pada data sintetis, bukan performa model nyata.
 
-![Control Center](docs/screenshots/v4/01-control-center-p1.png)
+## Tur singkat: satu siklus kerja
 
-![Live Operations](docs/screenshots/walk-live-2.png)
+Gambar di bawah diambil dari aplikasi yang berjalan, lalu diberi nomor dan penjelasan. Urutannya mengikuti satu cerita: silo menipis, agent bekerja, manusia menyetujui, kapal berangkat, badai datang, dan rencana disusun ulang.
 
-**Video pengantar** (sekitar 63 detik, sulih suara dan caption Bahasa Indonesia): tersedia di folder `06_Video` pada ZIP pengumpulan. Komposisinya dapat dibangun ulang dari `video/` (lihat bagian Video di bawah).
+**Gambaran besar.** Sistem bekerja dalam empat tahap yang terus berulang: Amati, Pikirkan, Putuskan, Bertindak. Kode menghitung angka, AI menjelaskan, dan tidak ada kapal yang berangkat tanpa persetujuan manusia.
+
+![Alur kerja secara garis besar](Penjelasan%20Agentic/00a-alur-kerja-garis-besar.png)
+
+**1. Pusat kendali.** Control Center merangkum kondisi keempat enterprise: pita KPI, alarm yang sudah berisi rekomendasi kapal, dan lonceng notifikasi di kanan atas.
+
+![Control Center](Penjelasan%20Agentic/01-dashboard-control-center.png)
+
+**2. Sensor membangunkan agent.** Di Live Operations, dunia simulasi berjalan sendiri. Saat stok silo PP C lebih pendek daripada waktu pengiriman, sensor memicu agent tanpa ada yang menekan tombol. Robot di kantor 3D menunjukkan agent yang sedang bekerja secara paralel.
+
+![Sensor membangunkan agent](Penjelasan%20Agentic/06-live-sensor-memicu-agent.png)
+
+**3. Rencana, penjelasan, dan tanda tangan.** Dispatch Planner memilih kapal dengan SAW dan pemeriksaan bobot AHP, Narrator menjelaskan alasannya, lalu rencana menunggu di kotak Approval. Penolakan wajib disertai alasan.
+
+![Rencana, penjelasan, dan persetujuan](Penjelasan%20Agentic/03-rencana-penjelasan-persetujuan.png)
+
+**4. Tindakan dijalankan.** Setelah disetujui, rencana dikirim ke API Shipping dan Manufacturer, lalu kapal berlayar di peta.
+
+![Kapal berlayar](Penjelasan%20Agentic/08-live-kapal-berlayar.png)
+
+**5. Badai memicu perencanaan ulang.** Layanan cuaca laut melaporkan gelombang tinggi di rute PP F. Agent menyusun rencana baru tanpa diperintah, dan alarm muncul di kanan atas.
+
+![Badai memicu perencanaan ulang](Penjelasan%20Agentic/09-live-badai-replanning.png)
+
+**6. Siklus tertutup.** Kapal tiba, silo terisi, dan sensor membaca kondisi baru. Setiap langkah tercatat di audit trail.
+
+![Kapal tiba dan silo terisi](Penjelasan%20Agentic/10-live-kapal-tiba-silo-terisi.png)
+
+![Audit trail](Penjelasan%20Agentic/11-audit-trail-governance.png)
+
+Penjelasan lengkap setiap langkah dan setiap menu (25 gambar) tersedia di folder [Penjelasan Agentic](Penjelasan%20Agentic/BACA_DULU.md).
+
+<details>
+<summary>Peta kode agent</summary>
 
 ![Peta kode agent](docs/agent-code-map.svg)
+
+</details>
 
 ## Isi repositori
 
@@ -34,7 +69,6 @@ Seluruh data bersifat **sintetis**. Angka performa model menggambarkan kecocokan
 | `data/generate.py` | Generator data sintetis berbasis seed |
 | `frontend/` | Dashboard Streamlit (port 3000), termasuk Live Operations 3D (`office3d.html`: three.js dan Leaflet) |
 | `scripts/` | Smoke test end-to-end, pembuat diagram, gambar beranotasi, dan ZIP pengumpulan |
-| `video/` | Naskah, sulih suara ElevenLabs (`tts.py`), dan komposisi HyperFrames video pengantar (`build_film.py`, `film/`) |
 | `Penjelasan Agentic/` | Gambar beranotasi setiap langkah demo dan menu, dengan `BACA_DULU.md` |
 | `tests/` | Uji unit decision engine |
 | `docs/` | Arsitektur, dokumentasi API, skrip demo, presentasi, riset API publik |
@@ -108,16 +142,6 @@ Smoke test (21 pemeriksaan) memeriksa kesehatan 4 API, autentikasi 401/403, enam
 | Manusia dapat menyetujui atau menolak | Box 10 Approval pada docket dan Live Operations; penolakan wajib beralasan, lalu rencana dihitung ulang |
 | KPI berubah saat simulasi | Halaman KPI & Analytics, smoke test |
 | Aplikasi dijalankan dengan perintah terdokumentasi | Bagian "Menjalankan" di atas |
-
-## Video
-
-```bash
-python video/tts.py                 # sulih suara per adegan (butuh ELEVENLABS_API_KEY)
-python video/build_film.py          # menulis komposisi HyperFrames dari timing kata
-cd video/film && npx hyperframes render -o ../video-pengantar.mp4
-```
-
-Sulih suara, musik, efek suara, dan karakter animasi berasal dari aset lokal dan tidak disimpan di repositori.
 
 ## Dokumentasi lanjutan
 

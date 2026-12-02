@@ -6,8 +6,8 @@ Urutan baca:
 
 | Berkas | Isi |
 |---|---|
-| 00a-alur-kerja-garis-besar (PNG, SVG) | Alur kerja secara garis besar: Amati, Pikirkan, Putuskan, Bertindak |
-| 00b-alur-kerja-8-langkah (PNG, SVG) | Satu siklus kerja dalam 8 langkah dengan contoh nyata |
+| 00a-alur-kerja-garis-besar | Alur kerja secara garis besar: Amati, Pikirkan, Putuskan, Bertindak |
+| 00b-alur-kerja-8-langkah | Satu siklus kerja dalam 8 langkah dengan contoh nyata |
 | 01 | Control Center: pusat kendali, pita KPI, alarm, dan lonceng notifikasi |
 | 02 | Event memicu enam agent sekaligus (Box 1 sampai 7) |
 | 03 | Rencana, Narrator remarks, dan Approval box (Box 8 sampai 10), serta peta supply chain |
@@ -33,4 +33,4 @@ Penjelasan setiap menu aplikasi:
 | 23 | Architecture: layer view (people, dua kanal, orchestrator, empat enterprise, dunia nyata) |
 | 24, 25 | Governance & Security: RBAC dan kebijakan berbagi data |
 
-Seluruh data bersifat sintetis. Gambar dibuat ulang dengan `python scripts/make_annotations.py` dan `python scripts/make_flow_svg.py`.
+Seluruh data bersifat sintetis. Gambar dibuat ulang dengan `python scripts/make_annotations.py` dan `python scripts/make_flow_svg.py` (sumber SVG ada di `docs/diagrams/`).

@@ -22,18 +22,16 @@ scripts/presentation/
 /Manufacturing-Agentic-System.pdf
 /Manufacturing-Agentic-System-v2.*
 
-# video build artefacts (audio from ElevenLabs, renders)
-video/audio/
-video/build/
-# HyperFrames project: voice and third-party music/SFX stay local, as do render caches
-video/film/assets/audio/
-video/film/assets/char/
-video/film/.hyperframes/
-video/film/renders/
-video/film/node_modules/
 /Manufacturing-Agentic-System-v3.*
 /video-pengantar.mp4
-video/*.mp4
 
 # Office lock files
 ~$*
+
+# intro video: kept locally only (naskah, voice, HyperFrames project, render)
+video/
+
+# superseded decks: only v3 is published
+docs/presentation/Manufacturing-Agentic-System.pdf
+docs/presentation/Manufacturing-Agentic-System.pptx
+docs/presentation/Manufacturing-Agentic-System-v2.*
