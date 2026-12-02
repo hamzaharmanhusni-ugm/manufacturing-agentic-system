@@ -2,15 +2,22 @@
 
 Prototipe akademik **Global Manufacturing & Cement Supply Chain: Multi-Enterprise Agentic AI Decision Support System** untuk mata kuliah *AI Agentic Technology Systems for Digital Enterprise Ecosystem*.
 
-Sebuah pabrik semen mengirim semen curah dari satu load port ke sembilan packing plant (PP A sampai PP I) dengan 19 kapal milik anak perusahaan pelayaran. Empat enterprise independen (Manufacturer, Shipping, Distribution, Supplier) masing-masing menjalankan API, basis data, agent, dan kebijakan berbagi data sendiri. Global Orchestrator memanggil agent di setiap enterprise secara paralel, Dispatch Planner menyusun rekomendasi kapal, Narrator menjelaskan, dan manusia memberi persetujuan.
+Sebuah pabrik semen mengirim semen curah dari satu load port ke sembilan packing plant (PP A sampai PP I) dengan 19 kapal milik anak perusahaan pelayaran. Empat enterprise independen (Manufacturer, Shipping, Distribution, Supplier) masing-masing menjalankan API, basis data, agent, dan kebijakan berbagi data sendiri. Global Orchestrator memanggil sepuluh agent di keempat enterprise secara paralel, Dispatch Planner memilih kapal dengan SAW dan pemeriksaan bobot AHP, Narrator (Claude Haiku) menjelaskan, dan manusia memberi persetujuan.
+
+Informasi sampai ke kantor pusat melalui dua jalur:
+
+1. **Alarm berbasis event.** Saat silo turun di bawah ambang, agent bekerja tanpa diminta, lalu mengirim alarm yang sudah berisi jawabannya (pop-up, Alert history, dan Telegram apabila sudah dikonfigurasi).
+2. **Tanya agent.** Pengguna bertanya dengan bahasa sehari-hari; Claude Haiku memanggil agent sebagai tool dan menjawab hanya dengan angka dari agent.
 
 > Prinsip utama: **code decides, AI explains, people act.** Seluruh angka berasal dari kode deterministik dan model yang diuji; LLM hanya merangkai fakta yang sudah diverifikasi; keputusan akhir tetap di tangan manusia.
 
 Seluruh data bersifat **sintetis**. Angka performa model menggambarkan kecocokan pada data sintetis, bukan performa model nyata.
 
-![Control Center](docs/screenshots/control-center.png)
+![Control Center](docs/screenshots/v4/01-control-center-p1.png)
 
-![Live Operations](docs/screenshots/live-ops-approval.png)
+![Live Operations](docs/screenshots/walk-live-2.png)
+
+**Video pengantar** (sekitar 63 detik, sulih suara dan caption Bahasa Indonesia): tersedia di folder `06_Video` pada ZIP pengumpulan. Komposisinya dapat dibangun ulang dari `video/` (lihat bagian Video di bawah).
 
 ![Peta kode agent](docs/agent-code-map.svg)
 
@@ -19,14 +26,16 @@ Seluruh data bersifat **sintetis**. Angka performa model menggambarkan kecocokan
 | Folder | Isi |
 |---|---|
 | `backend/manufacturer_api/` | Enterprise 1, port 8001. Stock Monitoring, ML Forecasting, Demand & Priority Agent |
-| `backend/shipping_api/` | Enterprise 2, port 8002. Fleet Tracking Agent |
+| `backend/shipping_api/` | Enterprise 2, port 8002. Fleet Tracking Agent, Voyage Weather Agent (Open-Meteo Marine) |
 | `backend/distribution_api/` | Enterprise 3, port 8003. Distribution Agent (ekstensi prototipe) |
 | `backend/supplier_api/` | Enterprise 4, port 8004. Procurement Agent (ekstensi prototipe) |
 | `backend/global_orchestrator/` | Port 8000. Orchestrator, Dispatch Planner, Narrator, skenario, approval, KPI |
 | `shared/` | Decision engine (SAW, Pers. 14), model ML, keamanan dan RBAC, konektor basis data |
 | `data/generate.py` | Generator data sintetis berbasis seed |
 | `frontend/` | Dashboard Streamlit (port 3000), termasuk Live Operations 3D (`office3d.html`: three.js dan Leaflet) |
-| `scripts/` | Smoke test end-to-end dan pembuat gambar peta kode agent |
+| `scripts/` | Smoke test end-to-end, pembuat diagram, gambar beranotasi, dan ZIP pengumpulan |
+| `video/` | Naskah, sulih suara ElevenLabs (`tts.py`), dan komposisi HyperFrames video pengantar (`build_film.py`, `film/`) |
+| `Penjelasan Agentic/` | Gambar beranotasi setiap langkah demo dan menu, dengan `BACA_DULU.md` |
 | `tests/` | Uji unit decision engine |
 | `docs/` | Arsitektur, dokumentasi API, skrip demo, presentasi, riset API publik |
 | `.claude/` | Agent dan skill Claude Code yang membantu pengembangan proyek ini |
@@ -59,6 +68,21 @@ Buka http://localhost:3000. Perintah `run_all.py` menyalakan PostgreSQL dan Mong
 | PostgreSQL (Docker) | 5442 | basis data `manufacturer` dan `supplier` |
 | MongoDB (Docker) | 27027 | basis data `shipping` |
 
+Kunci opsional disimpan di `.env` (salin dari `.env.example`, tidak pernah di-commit): `CLAUDE_API_KEY` untuk Narrator dan Tanya agent (model bawaan `claude-haiku-5-5`), serta `TELEGRAM_TOKEN` dan `TELEGRAM_USERID` untuk kanal alarm Telegram. Tanpa kunci, Narrator menggunakan template deterministik dan alarm tetap tampil di aplikasi.
+
+### Mengapa basis datanya berbeda
+
+Setiap enterprise mewakili perusahaan yang berbeda, dan di dunia nyata setiap perusahaan memiliki sistemnya sendiri. Pilihan basis data juga disesuaikan dengan bentuk datanya:
+
+| Enterprise | Basis data | Alasan |
+|---|---|---|
+| Manufacturer | PostgreSQL | Data relasional dan transaksional: penjualan, silo, level stok, rencana S&OP |
+| Shipping | MongoDB | Dokumen bersarang dan fleksibel: posisi kapal, rute, cuaca per segmen, riwayat perawatan; data AIS dan Open-Meteo sudah berbentuk JSON |
+| Distribution | SQLite | Distributor kecil dengan sistem sederhana: satu berkas tanpa server, satuan sak 50 kg |
+| Supplier | PostgreSQL dari ekspor CSV ERP | Meniru data pemasok yang hanya tersedia sebagai ekspor sistem lama |
+
+Karena sistemnya berbeda, Global Orchestrator tidak membaca basis data enterprise secara langsung. Orchestrator memanggil endpoint agent dengan API key, menyamakan format dan satuan (misalnya 20 sak = 1 ton), dan menghormati kebijakan data setiap perusahaan.
+
 ## Pengujian
 
 ```bash
@@ -81,9 +105,19 @@ Smoke test (21 pemeriksaan) memeriksa kesehatan 4 API, autentikasi 401/403, enam
 | Perhitungan SAW berjalan | `shared/decision_engine.py`, uji unit |
 | Alert berbasis event | Notifikasi low stock, sailing not advised, supplier disruption |
 | Disrupsi memicu adaptive replanning | Skenario 4, tabel rencana awal vs adaptif |
-| Manusia dapat menyetujui atau menolak | Kotak 8 Authorisation pada docket |
+| Manusia dapat menyetujui atau menolak | Box 10 Approval pada docket dan Live Operations; penolakan wajib beralasan, lalu rencana dihitung ulang |
 | KPI berubah saat simulasi | Halaman KPI & Analytics, smoke test |
 | Aplikasi dijalankan dengan perintah terdokumentasi | Bagian "Menjalankan" di atas |
+
+## Video
+
+```bash
+python video/tts.py                 # sulih suara per adegan (butuh ELEVENLABS_API_KEY)
+python video/build_film.py          # menulis komposisi HyperFrames dari timing kata
+cd video/film && npx hyperframes render -o ../video-pengantar.mp4
+```
+
+Sulih suara, musik, efek suara, dan karakter animasi berasal dari aset lokal dan tidak disimpan di repositori.
 
 ## Dokumentasi lanjutan
 
@@ -93,16 +127,18 @@ Smoke test (21 pemeriksaan) memeriksa kesehatan 4 API, autentikasi 401/403, enam
 - [Dokumentasi API](docs/api.md): endpoint setiap layanan dan contoh pemanggilan.
 - [Skrip demo](docs/demo-script.md): urutan presentasi enam skenario.
 - [Panduan pengguna](docs/user-guide.md): cara membaca dashboard.
-- [Presentasi](docs/presentation/Manufacturing-Agentic-System.pdf): 16 slide sistem agentic (PPTX dan PDF).
-- [Sistem desain](DESIGN.md): gaya visual "Dispatch Manifest".
+- [Presentasi v3](docs/presentation/Manufacturing-Agentic-System-v3.pdf): 33 slide beserta catatan pembicara (PPTX dan PDF).
+- Naskah presentasi per anggota (PDF di `docs/presentation/naskah/`): naskah, konsep yang perlu dikuasai, pertanyaan dosen beserta jawabannya, dan glosarium istilah produksi semen.
+- [Penjelasan Agentic](Penjelasan%20Agentic/BACA_DULU.md): gambar beranotasi setiap langkah demo.
+- [Sistem desain](DESIGN.md): gaya visual awal "Dispatch Manifest"; tampilan sekarang telah diperbarui menjadi konsol operasi biru laut dengan aksen teal.
 - [Riset API publik](docs/public-api-research.md): kandidat sumber data nyata untuk integrasi berikutnya.
-- [Roadmap](ROADMAP.md): checklist pengerjaan.
+- [Roadmap](docs/ROADMAP.md): checklist pengerjaan.
 
 ## Batasan
 
 - Data sintetis; nama perusahaan, lokasi, dan kapal disamarkan seperti pada proposal.
 - Temporal Fusion Transformer tidak dilatih (membutuhkan data historis panjang); challenger ditampilkan dalam mode simulasi.
-- Narrator menggunakan template deterministik. LLM aktif apabila `ANTHROPIC_API_KEY` diisi, dan keluarannya ditolak bila memuat angka baru.
-- Notifikasi Telegram/WhatsApp disimulasikan di panel notifikasi.
+- Narrator menggunakan template deterministik. Claude Haiku aktif apabila `CLAUDE_API_KEY` diisi, dan keluarannya ditolak bila memuat angka baru.
+- Alarm tampil di aplikasi; pengiriman Telegram aktif hanya apabila token bot sudah dikonfigurasi.
 - Distribution dan Supplier merupakan ekstensi prototipe, bukan bagian proposal asli.
 - Live Operations 3D membutuhkan browser dengan WebGL; basemap OpenStreetMap dimuat daring, sedangkan plant dan kapal tetap tampil tanpa koneksi. Model robot (RobotExpressive, CC0) dan three.js (MIT) disajikan lokal dari `frontend/static/`.
